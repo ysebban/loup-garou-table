@@ -1,6 +1,6 @@
 # Origine des voix
 
-Ces enregistrements sont des voix de synthèse, produites avec `tools/voix/generer.py`. Le texte de chaque prise est dans `src/narration/narration.lines.ts`.
+Ces enregistrements sont des voix de synthèse, produites avec les moteurs indiqués ci-dessous. Le texte de chaque prise est dans `src/narration/narration.lines.ts`.
 
 | Dossier | Voix | Synthèse | Modification |
 | --- | --- | --- | --- |

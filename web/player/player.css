@@ -1,0 +1,388 @@
+@import '../shared/type.css';
+@import '../shared/palette.css';
+/*
+ * Écran joueur. Mobile d'abord, à partir de 280 px. Une porte scellée cache la carte.
+ * --hinge : hauteur du sceau dessiné sur la porte. --sy : celle du sceau HTML, qui descend quand la carte s'ouvre.
+ * --dh : hauteur du dessin de la porte. Le sceau HTML recouvre celui du dessin.
+ */
+:root {
+  --pad: clamp(16px, 5vw, 24px);
+  --safe: env(safe-area-inset-bottom, 0px);
+  --hinge: calc(158px + var(--safe));
+  --sy: var(--hinge);
+  --dh: clamp(150vw, calc((100vh - var(--sy) - 150px) / .697), 195vw);
+  --seal: calc(var(--dh) * .18);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  background: var(--ink-deep);
+  color: var(--ivory);
+  font: 500 1.125rem/1.35 var(--story);
+  -webkit-tap-highlight-color: transparent;
+}
+h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
+ul { list-style: none; }
+h1, h2, h3 { font-family: var(--title); font-weight: 600; line-height: 1.05; text-wrap: balance; }
+h1 { font-size: clamp(1.9rem, 9vw, 2.4rem); }
+p { text-wrap: pretty; }
+button, input { font: inherit; color: inherit; }
+button { border: 0; padding: 0; background: none; cursor: pointer; touch-action: manipulation; }
+img { display: block; }
+:focus-visible { outline: 3px solid var(--ivory); outline-offset: 3px; }
+
+/* Même écran noir pour tous. Un navigateur ne peut pas éteindre le rétroéclairage. */
+body[data-view="night"] { background: #000; }
+body[data-view="night"] > * { display: none !important; }
+
+/* ---------- décor ---------- */
+.decor__layer .decor__frame { top: 0; width: max(100vw, 118vh); transform: translate(-54%, 0); }
+.at-door #decor { display: none; }
+#decor::after { content: ''; position: absolute; inset: 36vh 0 0; background: linear-gradient(#05090a00, var(--ink-deep) 26vh); }
+
+/* ---------- bandeau ---------- */
+.top {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: calc(10px + env(safe-area-inset-top)) var(--pad) 4px;
+  text-shadow: var(--halo);
+  font: 600 1.3rem/1.2 var(--title);
+}
+.top__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top__phase { flex: none; color: var(--bone); font-variant-numeric: tabular-nums; }
+.net { position: relative; padding: 9px var(--pad); background: var(--ember); color: var(--print); font-weight: 700; text-align: center; }
+main { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 480px; margin: 0 auto; }
+
+/* ---------- commandes ---------- */
+.plate {
+  position: relative;
+  isolation: isolate;
+  min-height: 62px;
+  padding: 8px 38px 11px;
+  color: #fff0d2;
+  font: 600 1.5rem/1.05 var(--title);
+}
+.plate::before { content: ''; position: absolute; inset: 0; z-index: -1; background: url('../assets/ui/plaque-rouge.webp') center / 100% 100% no-repeat; }
+.plate:active:enabled { transform: translateY(2px) scale(.985); }
+.plate:disabled { color: #d0ad92; cursor: default; }
+.plate:disabled::before { filter: saturate(.25) brightness(.5); }
+.btn { min-height: 48px; padding: 6px 2px; color: var(--bone); font: 600 1.3rem/1.1 var(--title); text-shadow: var(--halo); }
+.dock .btn { position: relative; z-index: 1; }
+.btn:active { color: #fff0d2; }
+.icon-btn { width: 48px; height: 48px; margin-right: -12px; font: 700 1.9rem/1 var(--story); }
+
+/* ---------- inscription ---------- */
+.join { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 var(--pad) calc(18px + var(--safe)); }
+.join h1 { margin: calc(12px + env(safe-area-inset-top)) auto auto; }
+.join h1 img { width: min(76vw, 42vh); margin: 0 auto; }
+.lead { color: var(--bone); }
+.join .lead { font-size: 1.25rem; text-align: center; text-shadow: var(--halo); }
+.form { display: grid; gap: 12px; margin-top: 12px; }
+.form .plate { justify-self: center; margin-top: 4px; }
+.field { display: grid; gap: 4px; }
+.field label { font: 600 1.25rem/1.1 var(--title); }
+/* Une bande de l'affiche du village : on y écrit son nom. */
+.input {
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 0;
+  background: url('../assets/ui/papier.webp') center / cover;
+  clip-path: polygon(0 6%, 22% 0, 48% 5%, 74% 1%, 100% 7%, 99% 52%, 100% 95%, 70% 100%, 41% 95%, 17% 100%, 1% 94%, 1% 45%);
+  color: var(--print);
+  caret-color: var(--blood);
+  font: 600 1.6rem/1.2 var(--title);
+}
+.field:focus-within label { color: var(--ember); }
+.input:focus-visible { outline: 0; box-shadow: inset 0 -5px var(--vermilion); }
+.input--code { letter-spacing: .16em; text-transform: uppercase; }
+.error { color: var(--ember); font-weight: 700; }
+.error:empty { display: none; }
+
+/* ---------- consigne ---------- */
+.play { flex: 1; display: flex; flex-direction: column; padding: 2px var(--pad) 0; }
+.prompt { position: relative; z-index: 1; display: grid; gap: 4px; text-align: center; text-shadow: var(--halo); }
+.prompt p { color: var(--bone); line-height: 1.25; }
+body[data-view="dead"].at-door #p-title { color: var(--ember); }
+body:not(.at-door) .play { justify-content: flex-end; padding-bottom: calc(30px + var(--safe)); }
+/* Fin de partie : l'image du dénouement prend la place de la porte, le sceau reste. */
+body:not(.at-door):is([data-view="card"], [data-view="dead"]) { --seal: 92px; }
+body:not(.at-door):is([data-view="card"], [data-view="dead"]) .play { padding-bottom: calc(var(--sy) + var(--seal) / 2 - 44px); }
+body:not(.at-door) .door { display: none; }
+.play__action { position: relative; z-index: 1; align-self: center; margin: 20px 0 0; }
+.at-door .play__action { position: fixed; left: 50%; bottom: calc(var(--sy) + var(--seal) / 2 + 12px); transform: translateX(-50%); width: max-content; max-width: 92vw; }
+.at-door .play__action:active { transform: translate(-50%, 2px) scale(.985); }
+.slot { order: -1; margin-bottom: 14px; color: var(--bone); text-align: center; text-shadow: var(--halo); }
+.slot strong { display: block; color: var(--ivory); font: 600 clamp(4rem, 24vw, 6rem)/.9 var(--title); font-variant-numeric: lining-nums; }
+
+/* ---------- la porte ---------- */
+.door {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--hinge) - var(--dh) * .303);
+  height: var(--dh);
+  aspect-ratio: 2 / 3;
+  transform: translateX(-50.3%);
+  pointer-events: none;
+  -webkit-mask: linear-gradient(#0000, #000 13%);
+  mask: linear-gradient(#0000, #000 13%);
+}
+.door img { width: 100%; height: 100%; }
+/* L'encre remonte sous les commandes et descend derrière la consigne. */
+#back::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#05090ae6, #05090a00 24%, #05090a00 calc(100% - var(--sy) - var(--seal) * .1), #05090a 100%); }
+.door .door__claws { display: none; position: absolute; left: 29%; top: 27%; width: 43%; height: auto; }
+body[data-view="dead"] .door img:first-child { filter: grayscale(.85) brightness(.5); }
+body[data-view="dead"] .door__claws { display: block; }
+
+/* Deux vantaux qui s'ouvrent sur la carte. Au relâchement, plus rien : la porte est déjà fermée. */
+.door--leaves { z-index: 4; perspective: 1000px; visibility: hidden; -webkit-mask: none; mask: none; }
+.door--leaves i { position: absolute; inset: 0; background: url('../assets/decor/porte.webp') center / 100% 100%; }
+.door--leaves i:first-child { clip-path: polygon(14% 82%, 14% 25%, 16.5% 19%, 22% 13.5%, 31% 10%, 41% 8.9%, 50.3% 8.6%, 50.3% 82%); transform-origin: 14% 50%; }
+.door--leaves i:last-child { clip-path: polygon(50.3% 8.6%, 59% 8.9%, 69% 10%, 78% 13.5%, 83.5% 19%, 86.2% 25%, 86.2% 82%, 50.3% 82%); transform-origin: 86.2% 50%; }
+
+/* ---------- bas de l'écran : village, sceau, livret ---------- */
+.dock {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0 var(--pad) calc(8px + var(--safe));
+}
+.wax {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  bottom: var(--sy);
+  width: var(--seal);
+  height: var(--seal);
+  transform: translate(-50%, 50%);
+  border-radius: 50%;
+  touch-action: none; /* le doigt reste posé : pas de défilement qui interrompt la lecture */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.wax > * { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.wax img { filter: drop-shadow(0 4px 5px rgb(0 0 0 / .6)); transition: transform .15s; }
+.wax svg { overflow: visible; }
+.wax.is-holding img { transform: scale(.94); }
+.wax__broken { opacity: 0; }
+.wax__gauge { fill: none; stroke: var(--ivory); stroke-width: 4; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.wax.is-holding .wax__gauge { stroke-dashoffset: 0; transition: stroke-dashoffset var(--hold, 300ms) linear; }
+#card-hint {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  bottom: calc(var(--sy) - var(--seal) / 2 - 25px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  line-height: 22px;
+  text-shadow: var(--halo);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* ---------- la carte ouverte : elle couvre l'écran, sauf le sceau brisé ---------- */
+body.is-revealed { --sy: calc(62px + var(--safe)); --seal: 72px; }
+.is-revealed .wax img:first-child, .is-revealed .wax svg { opacity: 0; }
+.is-revealed .wax__broken { opacity: 1; }
+.is-revealed .dock .btn { visibility: hidden; }
+.face {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(var(--sy) + 40px);
+  background: var(--ink-deep);
+  -webkit-user-select: none;
+  user-select: none;
+}
+.face__art { flex: 1 1 0; min-height: 70px; overflow: hidden; -webkit-mask: linear-gradient(#000 74%, transparent); mask: linear-gradient(#000 74%, transparent); }
+.face__art img { width: 100%; max-width: 480px; height: 100%; margin: 0 auto; object-fit: cover; object-position: 50% 12%; }
+.face__text { position: relative; width: 100%; max-width: 480px; margin: -38px auto 0; padding: 0 var(--pad); }
+.face h2 { font-size: 2.5rem; line-height: 1; text-shadow: var(--halo); }
+.camp { color: var(--ash); font-style: italic; line-height: 1.25; }
+.camp--pack { color: var(--ember); }
+.face .goal { margin: 6px 0 9px; font-size: 1.19rem; font-weight: 700; line-height: 1.24; }
+/* Le ruban rouge de Cupidon. Lui seul a cette couleur. */
+.love { overflow-wrap: anywhere; margin: 8px calc(var(--pad) * -1) 10px; padding: 8px var(--pad); background: #5b1c13; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%, 12px 50%); }
+.love--none { margin-inline: 0; padding: 4px 0; clip-path: none; background: var(--ink-deep); color: var(--ash); font-style: italic; }
+.moments { display: grid; gap: 6px; }
+.face .moments, .love { font-size: 1.0625rem; line-height: 1.26; }
+.moments dt { display: inline; color: var(--gold); font-weight: 700; }
+.moments dt::after { content: ' :'; }
+.moments dd { display: inline; overflow-wrap: anywhere; }
+
+/* ---------- bulletin de papier ---------- */
+body[data-view="vote"] .top { background: var(--ink-deep); padding-bottom: 8px; }
+.vote { flex: 1; display: flex; flex-direction: column; padding: 18px var(--pad) 0; background: #d2ad78 url('../assets/ui/papier.webp') center top / 100% auto; color: var(--print); }
+.vote .lead { margin: 4px 0 8px; color: #3d2812; line-height: 1.25; }
+.ballots { padding-bottom: 8px; }
+.ballot {
+  scroll-margin-block: 8px calc(156px + var(--safe));
+  position: relative;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 66px 6px 2px;
+  border-bottom: 2px solid #1a110a40;
+  font: 600 1.6rem/1.05 var(--title);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.ballot[aria-pressed="true"] { color: #7c2412; border-color: #7c2412; }
+.ballot[aria-pressed="true"]::after { content: ''; position: absolute; right: 2px; top: 50%; width: 58px; height: 58px; margin-top: -29px; background: url('../assets/ui/sceau.webp') center / contain no-repeat; transform: rotate(-9deg); }
+.ballot:focus-visible { outline-color: var(--blood); }
+/* Passer n'est pas une personne : le choix se distingue des noms. */
+.ballot--pass { border-bottom-style: dashed; font: italic 500 1.35rem/1.1 var(--story); }
+.vote__bar {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 10px;
+  margin: auto calc(var(--pad) * -1) 0;
+  padding: 12px var(--pad) calc(10px + var(--safe));
+  background: var(--ink-deep);
+  color: var(--ivory);
+}
+.vote__bar img { width: 48px; justify-self: center; filter: drop-shadow(0 6px 8px #000a); }
+#vote-status { min-height: 1.3em; color: var(--bone); line-height: 1.2; overflow-wrap: anywhere; }
+#vote-confirm { order: 1; padding-inline: 12px; }
+
+/* ---------- registre du village, livret des rôles ---------- */
+.roster {
+  width: 100%;
+  max-width: 480px;
+  max-height: 76vh;
+  margin: auto auto 0;
+  padding: 0 var(--pad) calc(20px + var(--safe));
+  border: 0;
+  background: #d2ad78 url('../assets/ui/papier.webp') center top / 100% auto;
+  color: var(--print);
+  overscroll-behavior: contain;
+}
+.roster::backdrop { background: rgb(5 9 10 / .85); }
+.roster :focus-visible { outline-color: var(--blood); }
+.roster__head { display: flex; align-items: center; justify-content: space-between; padding: 14px 0 4px; }
+.roster__head h2 { font-size: 2.1rem; }
+.roster li + li { border-top: 2px solid #1a110a30; }
+#roster-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; font: 600 1.45rem/1.15 var(--title); }
+#roster-list span:first-child { min-width: 0; overflow-wrap: anywhere; }
+#roster-list span:last-child { flex: none; color: var(--blood); font: italic 500 1.05rem var(--story); }
+#roster-list .is-out span { color: #5d4326; }
+#roster-list .is-out span:first-child { text-decoration: line-through 3px var(--blood); }
+
+.spoken { display: grid; justify-items: center; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 4px double #1a110a60; text-align: center; line-height: 1.25; }
+.spoken h3 { font-size: 1.6rem; }
+.spoken__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; }
+.spoken .btn { color: var(--blood); text-shadow: none; }
+.spoken :disabled { opacity: .5; }
+#name-status { min-height: 1.3em; font-weight: 700; }
+
+.booklet { height: 100%; max-height: none; background: var(--ink-deep); color: var(--ivory); padding-top: env(safe-area-inset-top); }
+.booklet :focus-visible { outline-color: var(--ivory); }
+.booklet .roster__head { position: sticky; top: 0; z-index: 1; padding-top: 8px; background: var(--ink-deep); }
+.booklet .roster__head h2 { padding-left: 46px; background: url('../assets/ui/i-livre.webp') left center / 38px no-repeat; }
+.booklet li + li { border: 0; }
+.booklet h3 { margin: 18px 0 2px; color: var(--gold); font-size: 1.5rem; }
+.booklet h3:first-child { margin-top: 4px; }
+.role { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 14px; align-items: center; width: 100%; padding: 6px 0; color: var(--bone); line-height: 1.25; text-align: left; }
+.role img { width: 84px; height: 96px; object-fit: cover; object-position: 50% 10%; }
+.role strong { display: block; margin-bottom: 2px; color: var(--ivory); font: 600 1.5rem/1 var(--title); }
+.sheet > img { width: calc(100% + 2 * var(--pad)); height: 44vh; margin: 0 calc(var(--pad) * -1); object-fit: cover; object-position: 50% 12%; -webkit-mask: linear-gradient(#000 70%, transparent); mask: linear-gradient(#000 70%, transparent); }
+.sheet h3 { position: relative; margin: -34px 0 0; color: var(--ivory); font-size: 2.4rem; text-shadow: var(--halo); }
+.sheet .goal { margin-top: 6px; font-size: 1.3rem; font-weight: 700; line-height: 1.25; }
+.sheet .moments { gap: 10px; margin: 12px 0; }
+.sheet .btn { margin-top: 14px; }
+
+.toast {
+  position: fixed;
+  z-index: 6;
+  left: 50%;
+  top: calc(56px + env(safe-area-inset-top));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 28px);
+  padding: 12px 18px;
+  background: url('../assets/ui/papier.webp') center / cover;
+  color: var(--print);
+  font-weight: 700;
+  text-align: center;
+}
+.noscript { position: fixed; inset: auto 0 0; padding: 20px; background: var(--ember); color: var(--print); text-align: center; }
+
+/* ---------- mouvement ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .is-revealed .face { animation: lift .16s ease-out; }
+  .is-revealed .face__art img { animation: near .7s cubic-bezier(.2, .8, .3, 1); }
+  .at-door.is-revealed .door--leaves i { visibility: visible; animation: swing-left .55s cubic-bezier(.5, 0, .3, 1) both; }
+  .at-door.is-revealed .door--leaves i:last-child { animation-name: swing-right; }
+  .ballot[aria-pressed="true"]::after { animation: stamp .18s ease-in; }
+  .slot strong { animation: arrive .5s ease-out; }
+}
+@keyframes lift { from { opacity: 0; } }
+@keyframes near { from { transform: scale(1.12); filter: brightness(.4); } }
+@keyframes swing-left { 65% { opacity: 1; } to { transform: rotateY(-104deg); opacity: 0; } }
+@keyframes swing-right { 65% { opacity: 1; } to { transform: rotateY(104deg); opacity: 0; } }
+@keyframes stamp { from { transform: rotate(-9deg) scale(1.35); opacity: 0; } }
+@keyframes arrive { from { opacity: .2; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
+  .wax.is-holding .wax__gauge { transition-duration: var(--hold, 300ms) !important; }
+}
+
+/* ---------- petits écrans, paysage ---------- */
+@media (max-height: 700px), (max-width: 350px) {
+  :root { --hinge: calc(86px + var(--safe)); --dh: clamp(140vw, calc((100vh - var(--sy) - 150px) / .697), 195vw); }
+  h1 { font-size: 1.8rem; }
+  .prompt p { font-size: 1.0625rem; line-height: 1.2; }
+  .top { font-size: 1.15rem; }
+  body.is-revealed { --sy: calc(58px + var(--safe)); --seal: 68px; }
+  .face { padding-bottom: calc(var(--sy) + 36px); }
+  .face__text { margin-top: -30px; }
+  .face h2 { font-size: 2rem; }
+  .face .goal { margin: 2px 0 6px; font-size: 1.125rem; line-height: 1.2; }
+  .face .moments { gap: 3px; }
+  .face .moments, .love { font-size: 1rem; line-height: 1.22; }
+  .love { margin-block: 3px 5px; padding-block: 5px; }
+  .love--none { padding-block: 1px; }
+}
+@media (max-width: 350px) {
+  body { font-size: 1.0625rem; }
+  .btn { font-size: 1.15rem; }
+  .vote { padding-top: 10px; }
+  .vote__bar { padding-top: 6px; }
+  .ballot { min-height: 54px; }
+  #vote-confirm { font-size: 1.3rem; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .join h1 { display: none; }
+  .face { flex-direction: row; padding: 16px 130px 16px 0; overflow: auto; }
+  .face__art { flex: 0 0 30%; -webkit-mask: none; mask: none; }
+  .face__text { margin: 0 auto; max-width: none; }
+  .is-revealed .wax { left: auto; right: 24px; transform: translate(0, 50%); }
+  .is-revealed #card-hint { left: auto; right: 6px; transform: none; }
+}
+
+@media (orientation: landscape) and (min-width: 500px) and (max-height: 500px) {
+  .vote__bar { grid-template-columns: minmax(0, 1fr) auto 190px; padding-block: 4px calc(4px + var(--safe)); }
+  .vote__bar img { display: none; }
+  #vote-confirm { font-size: 1.25rem; }
+  .ballot { scroll-margin-bottom: calc(86px + var(--safe)); }
+}

@@ -1,0 +1,5 @@
+@import '@fontsource/grenze-gotisch/latin-600.css';
+@import '@fontsource/alegreya/latin-500.css';
+@import '@fontsource/alegreya/latin-500-italic.css';
+@import '@fontsource/alegreya/latin-700.css';
+:root{--title:'Grenze Gotisch',Georgia,serif;--story:'Alegreya',Georgia,serif}

@@ -1,0 +1,8 @@
+/* Encres relevées sur les cartes. Le vermillon reste rare, comme sur les illustrations. */
+:root{
+  color-scheme:dark;
+  --ink-deep:#05090a;--ink:#0c100f;--petrol:#1d2f30;--sage:#425651;
+  --ivory:#f0d3a0;--bone:#e9c085;--ash:#c2a67c;--gold:#d7924f;--copper:#a16633;--wood:#4c3b28;
+  --vermilion:#cc441f;--ember:#ff7a4e;--blood:#8b2e19;--paper:#d2ad78;--print:#1a110a;
+  --halo:0 2px 0 var(--ink),0 0 9px var(--ink),0 0 18px var(--ink)
+}

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#05090a">
+  <meta name="robots" content="noindex">
+  <title>Loup-Garou, ta carte</title>
+  <link rel="icon" href="./assets/wolf.svg">
+  <link rel="preload" as="image" href="./assets/decor/porte.webp">
+  <script type="module" src="./player/player.ts"></script>
+</head>
+<body data-view="connecting">
+<header id="top" class="top" hidden>
+  <span id="top-name" class="top__name"></span>
+  <span id="top-phase" class="top__phase"></span>
+</header>
+<p id="net" class="net" role="status" hidden>Connexion perdue. On te ramène au village…</p>
+
+<main>
+  <!-- Inscription -->
+  <section id="v-join" class="join" hidden>
+    <h1><img src="./assets/ui/logo.webp" alt="Loup-Garou" draggable="false"></h1>
+    <p id="j-lead" class="lead">Choisis le nom que le village connaîtra.</p>
+    <form id="f-join" class="form" novalidate>
+      <div id="j-code-row" class="field">
+        <label for="i-code">Code de la partie</label>
+        <input id="i-code" class="input input--code" type="text" maxlength="8" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next">
+      </div>
+      <div class="field">
+        <label for="i-name">Ton pseudo</label>
+        <input id="i-name" class="input" type="text" maxlength="20" autocomplete="nickname" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="e-join">
+      </div>
+      <p id="e-join" class="error" role="alert"></p>
+      <button id="b-join" class="plate" type="submit">Rejoindre la partie</button>
+    </form>
+  </section>
+
+  <!-- Attente, carte, mort, fin -->
+  <section id="v-play" class="play">
+    <div class="prompt">
+      <h1 id="p-title">Retour au village</h1>
+      <p id="p-text">Connexion à la partie…</p>
+    </div>
+
+    <p id="slot" class="slot" hidden><strong id="slot-count"></strong> <span id="slot-total"></span></p>
+    <!-- Porte fermée : le même dessin pour tout le monde -->
+    <div id="back" class="door" hidden>
+      <img src="./assets/decor/porte.webp" alt="Porte scellée : ta carte est derrière" draggable="false">
+      <img class="door__claws" src="./assets/ui/griffes.webp" alt="" draggable="false">
+    </div>
+
+    <button id="b-action" class="plate play__action" type="button" hidden></button>
+  </section>
+
+  <!-- Vote -->
+  <section id="v-vote" class="vote" hidden>
+    <h1>Qui éliminer&nbsp;?</h1>
+    <p class="lead">Choisis un nom puis confirme. Le dernier bulletin clôt le vote.</p>
+    <ul id="vote-list" class="ballots"></ul>
+    <div class="vote__bar">
+      <img src="./assets/ui/urne.webp" alt="" draggable="false">
+      <p id="vote-status" role="status"></p>
+      <button id="vote-confirm" class="plate" disabled>Confirmer mon vote</button>
+      <button id="b-peek" class="btn" type="button">Ma carte</button>
+    </div>
+  </section>
+</main>
+
+<!-- Village, sceau, livret : tout ce qui se touche est sous le pouce -->
+<footer id="dock" class="dock" hidden>
+  <button id="b-roster" class="btn" type="button" aria-haspopup="dialog"></button>
+  <div id="seal" class="seal">
+    <button id="card" class="wax" type="button" aria-label="Maintiens appuyé pour lire ta carte">
+      <img src="./assets/ui/sceau.webp" alt="" draggable="false">
+      <img class="wax__broken" src="./assets/ui/sceau-brise.webp" alt="" draggable="false">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="wax__gauge" cx="50" cy="50" r="49" pathLength="1" transform="rotate(-90 50 50)"/></svg>
+    </button>
+    <span id="card-hint">Maintiens pour lire</span>
+  </div>
+  <button id="b-booklet" class="btn" type="button" aria-haspopup="dialog">Les rôles</button>
+</footer>
+<!-- Rempli uniquement pendant le maintien du doigt -->
+<div id="card-face" class="face" aria-live="polite" hidden></div>
+<div id="leaves" class="door door--leaves" aria-hidden="true"><i></i><i></i></div>
+
+<dialog id="roster" class="roster" aria-labelledby="roster-title">
+  <div class="roster__head">
+    <h2 id="roster-title">Le village</h2>
+    <button id="b-roster-close" class="icon-btn" type="button" aria-label="Fermer la liste">
+      ×
+    </button>
+  </div>
+  <ul id="roster-list"></ul>
+  <form id="f-name" class="spoken" novalidate hidden>
+    <h3>Ton prénom dans la partie</h3>
+    <button id="b-hear" class="plate" type="button">Écouter</button>
+    <label for="i-spoken">Mal prononcé ? Écris-le comme il s’entend.</label>
+    <div class="spoken__row">
+      <input id="i-spoken" class="input" type="text" maxlength="30" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="name-status">
+      <button id="b-spoken" class="btn" type="submit">Corriger</button>
+    </div>
+    <p id="name-status" role="status"></p>
+  </form>
+</dialog>
+
+<dialog id="booklet" class="roster booklet" aria-labelledby="booklet-title">
+  <div class="roster__head">
+    <h2 id="booklet-title">Les rôles</h2>
+    <button id="b-booklet-close" class="icon-btn" type="button" aria-label="Fermer le livret">
+      ×
+    </button>
+  </div>
+  <div id="booklet-body"></div>
+</dialog>
+
+<p id="toast" class="toast" role="status" hidden></p>
+<noscript><p class="noscript">Active JavaScript dans ton navigateur pour rejoindre la partie.</p></noscript>
+
+</body>
+</html>

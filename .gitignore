@@ -1,0 +1,12 @@
+node_modules/
+
+/narration-private/
+dist/
+/repliques/site/
+__pycache__/
+
+.env
+.env.*
+.DS_Store
+*.pem
+*.key

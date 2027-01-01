@@ -38,11 +38,11 @@ it('Loup blanc : quinze rôles au salon, minorité comptée avec lui, deuxième 
   await until(() => game.state.current?.step === 'loup-blanc' && game.state.current.stage === 'waiting');
   assert.equal(game.state.night, 2);
   await page.click('#wake');
-  await page.getByText('Quel loup veux-tu éliminer ?').waitFor();
-  await page.getByText('Passer', { exact: true }).waitFor();
+  await page.getByText('Quel loup veux-tu tuer ?').waitFor();
+  await page.getByText('Ne tuer personne', { exact: true }).waitFor();
   assert.equal(await page.locator('[data-target]').count(), 2);
   await page.click(`[data-target="${all[0]!.id}"]`);
-  await page.getByText('Confirmer', { exact: true }).waitFor();
+  await page.getByText(`Tuer ${all[0]!.name}`, { exact: true }).waitFor();
   await shot(page, 'loup-blanc-choix');
   await page.click('#night-confirm');
   await until(() => game.state.phase === 'DEBATE');

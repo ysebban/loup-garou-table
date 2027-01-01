@@ -5,7 +5,8 @@ import type { Command } from './table.ts';
 
 export interface RecordedGame {
   seed: number;
-  setup: GameSetup;
+  /** `reveal` : réglage disparu, les cartes des morts étaient parfois secrètes. */
+  setup: GameSetup & { reveal: boolean };
   winner: Winner;
   steps: [Command, string][];
 }

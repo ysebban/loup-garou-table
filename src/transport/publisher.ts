@@ -1,4 +1,4 @@
-import { PlayerChannel } from '../channels.ts';
+import { PlayerChannel, TabletChannel } from '../channels.ts';
 import type { Change } from '../game/game.core.ts';
 import { personal } from '../game/game.views.ts';
 import type { Room } from '../room/room.model.ts';
@@ -6,6 +6,7 @@ import { type Connection, outlet } from './connection.ts';
 import type { ConnectionRepository } from './connection.repository.ts';
 
 export const toPlayer = outlet('joueur', PlayerChannel);
+export const toTablet = outlet('tablette', TabletChannel);
 
 /** Envoie à chaque écran sa propre projection. Aucune donnée n'est ajoutée après la projection. */
 export class Publisher {

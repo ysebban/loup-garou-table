@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
-import { browse } from '../support/browser.ts';
+import { browse, readCard } from '../support/browser.ts';
 import { Client, V, setup } from '../support/client.ts';
 
-it('téléphone : carte tenue pendant qu’un autre confirme, pause, tir du Chasseur, onglet remplacé', async (t) => {
+it('téléphone : carte ouverte pendant qu’un autre confirme, double appui, absence, tir du Chasseur, onglet remplacé', async (t) => {
   const { app, port, phone: openPhone, errors } = await browse(t, { pace: 1, tickMs: 20 });
   const tablet = await Client.open(port, 'tablet');
   const { code } = await tablet.ok({ t: 'create', ...V, config: { ...setup, roles: ['chasseur'] } }, 'display');
@@ -23,28 +23,28 @@ it('téléphone : carte tenue pendant qu’un autre confirme, pause, tir du Chas
   await page.click('#b-join');
   await page.getByText('sur 5 joueurs').waitFor();
   for (const i of [2, 3, 4]) await sit(i);
+  tablet.send({ t: 'advance', turn: 1, stage: null });
   await page.getByText('Ta carte secrète').waitFor();
   const me = players.all()[HUNTER]!;
   assert.equal(me.role, 'chasseur');
 
-  // Un simple appui donne le focus au sceau ; le suivant doit tenir malgré les messages reçus.
-  await page.click('#card');
-  await page.locator('#card').hover();
-  await page.mouse.down();
+  // Un double appui ouvre la carte sans la refermer, et n'ouvre pas de menu. Elle reste ouverte malgré les messages reçus.
+  await page.dblclick('#card', { delay: 20 });
   await page.waitForSelector('#card-face h2');
+  assert.ok(await page.evaluate(() => !document.querySelector('#card-face')!.dispatchEvent(new Event('contextmenu', { bubbles: true, cancelable: true }))));
   const { turn } = game.state;
   for (const other of others) await other.ok({ t: 'act', turn, kind: 'ready' }, 'personal');
   await page.waitForTimeout(200);
   assert.equal(await page.textContent('#card-face h2'), 'Chasseur');
-  await page.mouse.up();
-  assert.equal(await page.innerHTML('#card-face'), '');
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  assert.equal(await page.innerHTML('#card-face'), '', 'la carte se cache quand la page n’est plus devant');
+  assert.equal(me.ready, false, 'seul « Cacher » confirme la lecture');
 
+  // Un téléphone absent ne met pas la table en pause.
   await others[0]!.close();
-  await page.getByText('En pause', { exact: true }).waitFor();
-  const back = await Client.open(port, 'player');
-  await back.ok({ t: 'join', ...V, code, token: others[0]!.token }, 'joined');
-  await page.getByText('Ta carte secrète').waitFor();
-  await page.click('#b-action');
+  await tablet.wait((m) => m.players?.some((p: any) => !p.online), tablet.messages.length - 1);
+  assert.equal(await page.textContent('#p-title'), 'Ta carte secrète');
+  await readCard(page);
 
   // Le dernier onglet garde la place ; l'ancien oublie la carte.
   await tablet.table('NIGHT');

@@ -18,3 +18,11 @@ export const html = (strings: TemplateStringsArray, ...parts: Part[]): Html =>
   new Html(strings.map((text, i) => text + render(parts[i])).join(''));
 
 export const draw = (root: Element, content: Html): void => { root.innerHTML = content.text; };
+
+const drawn = new WeakMap<Element, string>();
+/** Comme `draw`, mais un contenu identique reste en place : un bouton ne disparaît pas sous le doigt. Seul à écrire dans `root`. */
+export function refresh(root: Element, content: Html): void {
+  if (drawn.get(root) === content.text) return;
+  drawn.set(root, content.text);
+  draw(root, content);
+}

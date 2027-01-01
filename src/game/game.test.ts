@@ -11,7 +11,7 @@ import { personal, tabletTable } from './game.views.ts';
 import { PROTOCOL } from '../shared/protocol.ts';
 
 const setup: GameSetup = {
-  expected: 5, wolves: 1, roles: [], tie: 'runoff', human: false, electMayor: false, sleepwalking: false, reveal: false,
+  expected: 5, wolves: 1, roles: [], tie: 'runoff', human: false, electMayor: false, sleepwalking: false, phones: false,
 };
 const rejects = (run: () => unknown, code: ErrorCode) =>
   assert.throws(run, (error) => error instanceof GameError && error.code === code);
@@ -24,6 +24,7 @@ function fixture(options: Partial<GameSetup> = {}) {
   takeTablet(room, 1000, room.tabletKey);
   const join = { t: 'join', v: PROTOCOL, code: room.code } as const;
   for (let i = 0; i < game.config.expected; i++) joinRoom(room, i, { ...join, name: `Nom${i}` });
+  game.advance(game.state.turn, null);
   const seats = players.all();
   const id = (seat: number) => seats[seat]!.id;
   const advance = (ms: number) => { time += ms; return game.tick(); };
@@ -324,7 +325,7 @@ describe('Jour', () => {
   });
 
   it('scrutin sans aucun bulletin : personne ne meurt', () => {
-    const t = fixture({ human: false, electMayor: false, sleepwalking: false });
+    const t = fixture({ human: false, electMayor: false, sleepwalking: false, phones: false });
     t.ready();
     t.choose('loups', 4);
     t.tick(4);
@@ -332,11 +333,11 @@ describe('Jour', () => {
     t.tick();
     assert.equal(t.game.state.phase, 'REPORT');
     assert.deepEqual([0, 1, 2, 3].map((i) => t.alive(i)), [true, true, true, true]);
-    assert.ok(t.game.state.history.some((line) => line.includes('Aucune voix')));
+    assert.ok(t.game.state.history.some(({ text }) => text.includes('Aucune voix')));
   });
 
   it('un scrutin attend le village, puis la tablette le clôt : abstentions et retour d’un absent', () => {
-    const t = fixture({ human: false, electMayor: false, sleepwalking: false });
+    const t = fixture({ human: false, electMayor: false, sleepwalking: false, phones: false });
     t.ready();
     t.choose('loups', 4);
     t.tick(4);
@@ -350,7 +351,7 @@ describe('Jour', () => {
     t.tick();
     assert.equal(t.game.state.phase, 'REPORT');
     assert.equal(t.alive(1), false);
-    assert.ok(t.game.state.history.some((line) => line.includes('Abstentions 2')));
+    assert.ok(t.game.state.history.some(({ text }) => text.includes('Abstentions 2')));
   });
 
   it('sans tablette, le jour est en pause : rien n’avance avant son retour', () => {
@@ -370,21 +371,48 @@ describe('Jour', () => {
     assert.equal(t.game.state.phase, 'DEBATE');
   });
 
-  it('le dernier tir attend le retour du Chasseur', () => {
+  it('un téléphone verrouillé ne bloque ni la distribution, ni le départ, et retrouve sa carte', () => {
+    const rooms = new RoomRepository();
+    const room = openRoom({ rooms, now: () => 100, random: () => 0.999, pace: 1 }, setup);
+    const { game, players } = room;
+    takeTablet(room, 1000, room.tabletKey);
+    const join = { t: 'join', v: PROTOCOL, code: room.code } as const;
+    joinRoom(room, 0, { ...join, name: 'Nom0' });
+    leaveRoom(room, 0);
+    for (let i = 1; i < 5; i++) joinRoom(room, i, { ...join, name: `Nom${i}` });
+    assert.equal(game.next, 'deal');
+    game.advance(game.state.turn, null);
+    assert.deepEqual([game.state.phase, game.paused], ['CARDS', false]);
+    const [locked, ...present] = players.all();
+    rejects(() => game.advance(game.state.turn, null), 'FORBIDDEN');
+    for (const player of present) game.act(player, { t: 'act', turn: game.state.turn, kind: 'ready' });
+    assert.deepEqual([game.state.phase, game.next], ['CARDS', 'continue']);
+    game.advance(game.state.turn, null);
+    assert.equal(game.state.phase, 'NIGHT');
+    joinRoom(room, 10, { ...join, token: locked!.token });
+    assert.equal(locked!.role, 'loup-garou');
+  });
+
+  it('le dernier tir attend le Chasseur, sans bloquer la table s’il ne revient pas', () => {
     const t = fixture({ roles: ['chasseur'] });
     t.ready();
     t.choose('loups', 1);
     t.tick(3);
     assert.equal(t.game.state.phase, 'HUNTER');
+    rejects(() => t.game.advance(t.game.state.turn, null), 'FORBIDDEN');
     leaveRoom(t.room, 1);
-    assert.equal(t.game.paused, true);
+    assert.deepEqual([t.game.paused, t.game.next], [false, 'continue']);
     joinRoom(t.room, 11, { ...t.join, token: t.seats[1]!.token });
-    assert.equal(t.game.paused, false);
-    t.act(1, 'hunter', 0);
+    assert.equal(t.game.next, null);
+    leaveRoom(t.room, 11);
+    t.game.advance(t.game.state.turn, null);
+    assert.deepEqual([t.game.state.phase, t.game.state.hunter, t.alive(0)], ['REPORT', null, true]);
+    t.tick();
+    assert.equal(t.game.state.phase, 'DEBATE');
   });
 
   it('une commande arrivée après l’échéance est refusée, même avant le tic suivant', () => {
-    const t = fixture({ human: false, electMayor: false, sleepwalking: false });
+    const t = fixture({ human: false, electMayor: false, sleepwalking: false, phones: false });
     t.ready();
     t.input('spoken');
     t.late(30_000);
@@ -393,6 +421,88 @@ describe('Jour', () => {
     assert.equal(t.game.state.phase, 'VOTE');
     t.late(3_600_000);
     t.act(0, 'vote', 1);
+  });
+
+  describe('nuit au téléphone', () => {
+    // Loups 0 et 1, Voyante 2, Villageois 3 à 6.
+    const start = () => {
+      const t = fixture({ expected: 7, wolves: 2, roles: ['voyante'], phones: true });
+      t.ready();
+      const play = (seat: number, kind: 'voyante' | 'loups', target: number) =>
+        t.game.nightInput({ t: 'night_input', turn: t.game.state.turn, kind, target: t.id(target) }, t.seats[seat]);
+      const stage = (seat: number) => {
+        const { table } = personal(t.game, 'CODE', t.seats[seat]!);
+        return 'panel' in table ? table.panel.stage : null;
+      };
+      const hunt = () => { t.to('loups'); t.input('spoken'); };
+      return { ...t, play, stage, hunt };
+    };
+
+    it('seul le téléphone appelé s’allume et répond, la tablette ne montre rien', () => {
+      const t = start();
+      assert.deepEqual([t.step(), t.stage(2)], ['voyante', null], 'noir pendant l’annonce');
+      assert.deepEqual(t.game.state.clips, ['voyantePhone']);
+      rejects(() => t.game.nightInput({ t: 'night_input', turn: t.game.state.turn, kind: 'spoken' }, t.seats[2]), 'FORBIDDEN');
+      t.input('spoken');
+      assert.deepEqual([0, 1, 2, 3].map(t.stage), [null, null, 'acting', null]);
+      rejects(() => t.play(0, 'voyante', 3), 'FORBIDDEN');
+      rejects(() => t.choose('voyante', 3), 'FORBIDDEN');
+      assert.equal(t.play(2, 'voyante', 0), 'all');
+      assert.deepEqual([t.stage(2), t.stage(0), nightPanel(t.game)], ['vision', null, { stage: 'rest' }]);
+    });
+
+    it('la meute vote en direct : chacun voit les autres et change d’avis, le dernier vote décide', () => {
+      const t = start();
+      t.hunt();
+      const panel = (seat: number) => {
+        const { table } = personal(t.game, 'CODE', t.seats[seat]!);
+        assert.ok('panel' in table && table.panel.stage === 'acting' && table.panel.kind === 'loups');
+        const { choice, pack, runoff } = table.panel;
+        return { choice, pack, runoff };
+      };
+      rejects(() => t.play(0, 'loups', 1), 'BAD_TARGET');
+      assert.deepEqual(panel(0), { choice: null, pack: [{ name: 'Nom1', choice: null }], runoff: false });
+      t.play(0, 'loups', 4);
+      assert.deepEqual(panel(0), { choice: t.id(4), pack: [{ name: 'Nom1', choice: null }], runoff: false });
+      assert.deepEqual(panel(1), { choice: null, pack: [{ name: 'Nom0', choice: 'Nom4' }], runoff: false });
+      assert.deepEqual([2, 3, 4].map(t.stage), [null, null, null], 'personne d’autre ne voit ces votes');
+      assert.deepEqual(nightPanel(t.game), { stage: 'rest' });
+      t.play(0, 'loups', 5);
+      assert.deepEqual(panel(1).pack, [{ name: 'Nom0', choice: 'Nom5' }]);
+      t.play(1, 'loups', 5);
+      assert.equal(t.game.state.current!.stage, 'covered');
+      rejects(() => t.play(0, 'loups', 4), 'FORBIDDEN');
+      t.tick(2);
+      assert.deepEqual([t.game.state.phase, t.alive(4), t.alive(5)], ['REPORT', true, false]);
+    });
+
+    it('égalité : un seul second tour entre les ex æquo, puis personne n’est mangé', () => {
+      const t = start();
+      t.hunt();
+      const { turn } = t.game.state;
+      t.play(0, 'loups', 4);
+      t.play(1, 'loups', 5);
+      assert.deepEqual([t.game.state.clips, t.game.state.turn, t.stage(0)], [['tie'], turn + 1, 'acting']);
+      rejects(() => t.play(0, 'loups', 3), 'BAD_TARGET');
+      t.play(0, 'loups', 4);
+      t.play(1, 'loups', 5);
+      assert.equal(t.game.state.current!.stage, 'covered');
+      t.tick(2);
+      assert.equal(t.game.players.alive().length, 7);
+    });
+
+    it('un loup absent ne bloque pas : les votes reçus comptent à la fin du délai', () => {
+      const t = start();
+      t.hunt();
+      leaveRoom(t.room, 1);
+      t.play(0, 'loups', 4);
+      t.tick(3);
+      assert.deepEqual([t.game.state.phase, t.alive(4)], ['REPORT', false]);
+      const silent = start();
+      silent.hunt();
+      silent.tick(3);
+      assert.deepEqual([silent.game.state.phase, silent.game.players.alive().length], ['REPORT', 7]);
+    });
   });
 
   it('le jour, aucune étape n’a de délai et la tablette annonce la suivante', () => {
@@ -437,7 +547,7 @@ describe('Jour', () => {
   });
 
   it('chaque issue annonce sa propre réplique', () => {
-    const t = fixture({ expected: 4, roles: ['cupidon'] });
+    const t = fixture({ expected: 4, roles: ['petite-fille'] });
     t.ready();
     t.tick(2);
     while (t.game.state.phase !== 'REPORT') t.tick();
@@ -540,9 +650,14 @@ describe('Amoureux', () => {
     t.act(0, 'vote', 4);
     t.act(1, 'vote', 4);
     t.act(4, 'vote', 1);
+    const shown = () => JSON.stringify([tabletTable(t.game, 'ABCD'), personal(t.game, 'ABCD', t.seats[1]!)]);
+    assert.doesNotMatch(shown(), / → |s’abstient/, 'rien avant la clôture');
+    const [ana, bob, , , eve] = t.seats.map(({ name }) => name);
     t.act(2, 'vote', 0);
+    assert.ok(shown().includes(`"${bob} → ${eve}"`), 'le téléphone et la tablette disent qui a voté contre qui');
+    assert.deepEqual(t.game.state.history.at(-2)!.details, [`${ana} → ${eve}`, `${bob} → ${eve}`, `${t.seats[2]!.name} → ${ana}`, `${eve} → ${bob}`, `${t.seats[3]!.name} s’abstient`]);
     assert.equal(t.game.state.phase, 'REPORT', 'toutes les réponses closent le scrutin, un passage compris');
-    assert.match(t.game.state.history.at(-2)!, /Abstentions 1$/);
+    assert.match(t.game.state.history.at(-2)!.text, /Abstentions 1$/);
   });
 
   it('second tour entre amoureux : il ne leur reste qu’à passer', () => {
@@ -616,7 +731,7 @@ describe('Secrets', () => {
   it('la vue commune ne dépend d’aucun rôle caché', () => {
     // Deux parties identiques, sauf l'attribution des rôles des survivants.
     const views = [0, 1].map((swap) => {
-      const t = fixture({ expected: 7, wolves: 2, roles: ['voyante', 'chasseur'], reveal: true });
+      const t = fixture({ expected: 7, wolves: 2, roles: ['voyante', 'chasseur'] });
       if (swap) [t.seats[0]!.role, t.seats[5]!.role] = [t.seats[5]!.role, t.seats[0]!.role];
       t.ready();
       t.tick(3);
@@ -644,8 +759,68 @@ describe('Secrets', () => {
     }
   });
 
+  it('suivi de la nuit : en attente, appelé, a répondu ou pas de réponse, jamais un nom', () => {
+    const t = fixture({ roles: ['voyante', 'sorciere'] });
+    t.ready();
+    const calls = () => {
+      const { table } = personal(t.game, 'CODE', t.seats[4]!);
+      assert.ok('calls' in table);
+      return table.calls.map(({ kind, status }) => `${kind} ${status}`);
+    };
+    assert.deepEqual(calls(), ['voyante called', 'loups waiting', 'sorciere waiting']);
+    t.wake();
+    assert.equal(calls()[0], 'voyante called', 'se lever ne dit rien aux téléphones');
+    assert.equal(t.tick(), undefined);
+    assert.deepEqual([t.step(), calls()[0]], ['voyante', 'voyante silent'], 'délai écoulé');
+    t.to('loups');
+    t.choose('loups', 4);
+    assert.deepEqual(calls(), ['voyante silent', 'loups answered', 'sorciere waiting']);
+    t.to('sorciere');
+    t.witch(false, null);
+    assert.deepEqual(calls(), ['voyante silent', 'loups answered', 'sorciere answered'], 'passer est une réponse');
+    while (t.game.state.night < 2) t.tick();
+    assert.ok(calls().every((call) => !/answered|silent/.test(call)), 'une nouvelle nuit repart de zéro');
+  });
+
+  it('le suivi annonce la meute même si les loups sont encore parmi les cartes du Voleur', () => {
+    const t = fixture({ roles: ['voleur'] });
+    t.ready();
+    const wolf = t.seats.find((p) => p.role === 'loup-garou')!;
+    wolf.role = 'villageois';
+    t.game.state.aside = ['loup-garou', 'villageois'];
+    t.to('voleur');
+    const calls = () => {
+      const { table } = personal(t.game, 'CODE', t.seats[4]!);
+      assert.ok('calls' in table);
+      return table.calls.map(({ kind }) => kind);
+    };
+    assert.deepEqual(calls(), ['voleur', 'loups']);
+    t.wake();
+    t.game.nightInput({ t: 'night_input', turn: t.game.state.turn, kind: 'voleur', card: 0 });
+    assert.deepEqual([t.game.state.current!.stage, calls()], ['covered', ['voleur', 'loups']], 'son choix ne change rien au suivi');
+  });
+
+  it('prêt à voter : chacun le dit et peut changer d’avis, la tablette ouvre quand même le vote', () => {
+    const t = fixture();
+    t.ready();
+    while (t.game.state.phase !== 'DEBATE') t.tick();
+    const say = (seat: number, kind: 'ready' | 'wait') => t.game.act(t.seats[seat]!, { t: 'act', turn: t.game.state.turn, kind });
+    const ready = () => { const table = tabletTable(t.game, 'CODE'); return 'ready' in table ? table.ready : null; };
+    say(0, 'ready');
+    say(0, 'ready');
+    say(1, 'ready');
+    assert.equal(ready(), 2, 'un double appui ne compte qu’une fois');
+    assert.deepEqual(t.game.actionFor(t.seats[1]!), { kind: 'debate', ready: true });
+    say(1, 'wait');
+    assert.equal(ready(), 1);
+    assert.equal(t.game.state.phase, 'DEBATE');
+    t.tick();
+    assert.equal(t.game.state.phase, 'VOTE');
+    rejects(() => say(0, 'ready'), 'FORBIDDEN');
+  });
+
   it('de jour, un téléphone ne connaît que son rôle, son choix et son partenaire', () => {
-    const t = fixture({ expected: 7, wolves: 2, roles: ['voyante'], reveal: true });
+    const t = fixture({ expected: 7, wolves: 2, roles: ['voyante'] });
     t.ready();
     t.tick(3);
     t.choose('loups', 6);
@@ -655,25 +830,25 @@ describe('Secrets', () => {
       const view = personal(t.game, 'CODE', player);
       assert.ok('role' in view);
       assert.equal(view.role, player.role);
-      assert.deepEqual(keys(view.table).filter((k) => SECRETS.includes(k)), []);
+      assert.deepEqual(keys(view.table).filter((k) => SECRETS.includes(k)), ['role'], 'une seule carte, celle du mort');
       if (seat && view.action?.kind === 'vote') assert.equal(view.action.choice, null, 'bulletin d’un autre');
     }
     assert.deepEqual(keys(tabletTable(t.game, 'CODE')).filter((k) => SECRETS.includes(k)), ['role'],
       'une seule carte, celle du mort révélé');
   });
 
-  for (const reveal of [false, true]) {
-    it(`cartes des morts sur la tablette : ${reveal ? 'révélées après le décès' : 'secrètes'}`, () => {
-      const t = fixture({ reveal });
-      t.ready();
-      t.choose('loups', 4);
-      assert.ok(!JSON.stringify(tabletTable(t.game, 'CODE')).includes('villageois'));
-      t.tick(2);
-      const view = tabletTable(t.game, 'CODE');
-      assert.ok('revealed' in view);
-      assert.deepEqual(view.revealed, reveal ? [{ id: t.id(4), role: 'villageois' }] : []);
-    });
-  }
+  it('la carte d’un mort est montrée à tous après son décès, jamais avant', () => {
+    const t = fixture();
+    t.ready();
+    t.choose('loups', 4);
+    assert.ok(!JSON.stringify(tabletTable(t.game, 'CODE')).includes('"role":'));
+    t.tick(2);
+    const dead = [{ id: t.id(4), role: 'villageois' }];
+    const { table } = personal(t.game, 'CODE', t.seats[0]!);
+    const view = tabletTable(t.game, 'CODE');
+    assert.ok('revealed' in view && 'revealed' in table);
+    assert.deepEqual([view.revealed, table.revealed], [dead, dead]);
+  });
 });
 
 describe('Mairie et meneur', () => {

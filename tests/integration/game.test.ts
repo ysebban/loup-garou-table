@@ -39,5 +39,5 @@ it('partie complète sur le réseau : QR lisible, nuit, vote modifiable, retour 
   for (const phone of [a, b, c]) phone.send(ballot(wolf));
   const end = await tablet.reach('ENDED');
   assert.ok(end.phase === 'ENDED' && end.winner === 'village');
-  assert.ok(end.history.some((line) => line.includes('Nom0 · 3')));
+  assert.ok(end.history.some(({ text }) => text.includes('Nom0 · 3')));
 });

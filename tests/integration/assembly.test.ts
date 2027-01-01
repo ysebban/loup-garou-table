@@ -11,7 +11,7 @@ describe('Assemblage', () => {
     const { port } = await serve(t);
     const tablet = await Client.open(port, 'tablet', { headers: { host: 'jeu.test', 'x-forwarded-proto': 'https' } });
     const { joinUrl, code } = await tablet.ok({ t: 'create', ...V, config: setup }, 'display');
-    assert.equal(joinUrl, `https://jeu.test/?code=${code}`);
+    assert.equal(joinUrl, `https://jeu.test/join?code=${code}`);
   });
 
   it('un geste nocturne sur la tablette n’envoie rien aux téléphones', async (t) => {
@@ -27,6 +27,11 @@ describe('Assemblage', () => {
     assert.equal(game.state.current?.stage, 'acting');
     for (const phone of phones) await phone.ok({ t: 'ping' }, 'pong');
     assert.deepEqual(phones.map((p, i) => p.messages.length - before[i]!), phones.map(() => 1), 'le pong seulement');
+    const { kind, targets } = (await tablet.wait((m) => m.panel?.stage === 'acting')).panel;
+    await tablet.ok({ t: 'night_input', turn, kind, target: targets[0] }, 'table');
+    const [first, ...others] = await Promise.all(phones.map((p) => p.wait((m) => m.table?.calls?.some((call: { status: string }) => call.status === 'answered'))));
+    assert.deepEqual(Object.keys(first!.table).sort(), ['calls', 'night', 'phase', 'turn'], 'ni nom ni choix');
+    for (const other of others) assert.deepEqual(other, first, 'le même suivi pour tout le monde');
   });
 
   it('une panne interne répond INTERNAL sans détail, et le journal ne cite pas la commande', async (t) => {

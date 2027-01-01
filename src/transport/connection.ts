@@ -22,6 +22,9 @@ export class Connection {
   readonly #log: Log;
   /** Table à laquelle cet écran est lié. */
   room: Room | null = null;
+  /** Table où ce téléphone attend qu'on lui rende sa place. */
+  waiting: Room | null = null;
+  readonly since = Date.now();
   /** Remis à vrai par chaque pong. Un téléphone hors réseau ne ferme pas toujours sa connexion. */
   responsive = true;
 

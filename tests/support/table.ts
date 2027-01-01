@@ -1,4 +1,5 @@
 import type { Change } from '../../src/game/game.core.ts';
+import type { Personal, TabletTable } from '../../src/game/game.messages.ts';
 import { personal, tabletTable } from '../../src/game/game.views.ts';
 import { PlayerChannel, TabletChannel } from '../../src/channels.ts';
 import { joinRoom, leaveRoom, openRoom, takeTablet } from '../../src/room/room.core.ts';
@@ -51,7 +52,10 @@ const TABLET = 1000;
 export class Table {
   time = 1000;
   room: Room;
-  constructor(setup: GameSetup, seed: number) {
+  /** Réglage disparu depuis les enregistrements : les cartes des morts n'allaient qu'à la tablette, et sur demande. */
+  readonly #reveal: boolean | undefined;
+  constructor({ reveal, ...setup }: GameSetup & { reveal?: boolean }, seed: number) {
+    this.#reveal = reveal;
     const rooms = new RoomRepository();
     this.room = openRoom({ rooms, now: () => this.time, random: seeded(seed), pace: 1 }, setup);
   }
@@ -79,7 +83,13 @@ export class Table {
 
   run(command: Command): string {
     try {
-      return this.screens(this.#apply(command));
+      const { game } = this.room;
+      const { turn } = game.state;
+      const change = this.#apply(command);
+      // Nuit sur la tablette : les téléphones ne reçoivent que le suivi des appels, ajouté depuis les enregistrements.
+      const followed = game.state.phase === 'NIGHT' && game.state.turn === turn && !game.config.phones
+        && ['night', 'advance', 'wait'].includes(command.do);
+      return this.screens(change && followed ? 'tablet' : change);
     } catch (error) {
       if (!(error instanceof GameError)) throw error;
       return `refus ${error.code} ${error.message}`;
@@ -92,13 +102,17 @@ export class Table {
     switch (command.do) {
       case 'tablet': takeTablet(room, TABLET, room.tabletKey); return 'all';
       case 'tabletGone': leaveRoom(room, TABLET); return 'all';
-      case 'join': joinRoom(room, command.seat, { t: 'join', v: PROTOCOL, code: room.code, name: command.name }); return 'all';
+      case 'join':
+        joinRoom(room, command.seat, { t: 'join', v: PROTOCOL, code: room.code, name: command.name });
+        // Les parties enregistrées distribuaient à la dernière arrivée.
+        if (game.next === 'deal') game.advance(game.state.turn, null);
+        return 'all';
       case 'back': {
         const { token } = this.#seat(command.seat);
         joinRoom(room, command.seat, { t: 'join', v: PROTOCOL, code: room.code, token });
         return 'all';
       }
-      case 'gone': leaveRoom(room, command.seat); return 'all';
+      case 'gone': leaveRoom(room, command.seat, true); return 'all';
       case 'late': this.time += command.ms; return null;
       case 'wait': this.time += command.ms; return game.tick();
       case 'advance':
@@ -133,8 +147,11 @@ export class Table {
   }
 
   #seat(index: number) { return this.room.players.all()[index]!; }
-  #normalize(view: unknown): string {
-    return normalize(view, this.room.code, this.room.players.all().map((p) => p.id));
+  #normalize(view: TabletTable | Personal): string {
+    const reveal = this.#reveal;
+    const past = view.t === 'table' ? { ...view, reveal, revealed: reveal && 'revealed' in view ? view.revealed : null }
+      : { ...view, table: 'role' in view ? { ...view.table, reveal, revealed: null } : view.table };
+    return normalize(past, this.room.code, this.room.players.all().map((p) => p.id));
   }
 }
 
@@ -143,10 +160,16 @@ export function normalize(message: unknown, code: string, ids: readonly string[]
   let json = JSON.stringify(message, (key, value) => {
     if (['human', 'electMayor', 'sleepwalking', 'muted', 'voteless', 'turned'].includes(key) && value === false) return undefined;
     if (key === 'ballot' && value === 'verdict') return undefined;
-    if (value === null) return undefined;
+    if (value === null || key === 'wolves' || key === 'roles') return undefined;
     if (key === 'revealed' && !value?.length) return undefined;
     if (key === 'passed' && value === false) return undefined;
+    // Les détails de l'histoire datent d'après les enregistrements.
+    if (key === 'history') return value.map(({ text }: { text: string }) => text);
+    // Suivi ajouté depuis les enregistrements : il ne change aucune étape.
+    if (key === 'runoff' || key === 'pack') return undefined;
+    if (key === 'calls' || key === 'notes' || key === 'pending' || (key === 'action' && value.kind === 'debate')) return undefined;
     if (value && typeof value === 'object' && !Array.isArray(value)) {
+      if (value.phase === 'DEBATE') value = { ...value, ready: undefined };
       return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)));
     }
     return value;

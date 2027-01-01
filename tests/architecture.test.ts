@@ -37,7 +37,7 @@ describe('Dépendances entre modules', () => {
     assert.ok(modules.length >= 8);
     for (const { file, imports } of modules) {
       for (const target of imports) {
-        assert.ok(/^(game\/rules\/rule|game\/game\.model|player\/player\.(model|repository)|shared\/(errors|random))\.ts$/.test(target), `${file} dépend de ${target}`);
+        assert.ok(/^(game\/rules\/rule|game\/game\.(model|catalog)|player\/player\.(model|repository)|shared\/(errors|random))\.ts$/.test(target), `${file} dépend de ${target}`);
       }
     }
   });

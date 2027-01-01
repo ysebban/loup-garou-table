@@ -1,6 +1,6 @@
 # Loup-Garou autour de la table
 
-Une tablette raconte la partie. Chaque joueur rejoint le village avec son téléphone, découvre sa carte en maintenant un sceau et vote à l’abri des regards. De 3 à 30 personnes jouent dans la même pièce, avec ou sans meneur humain.
+Une tablette raconte la partie. Chaque joueur rejoint le village avec son téléphone, découvre sa carte en touchant un sceau et vote à l’abri des regards. De 3 à 30 personnes jouent dans la même pièce, avec ou sans meneur humain.
 
 ## Lancer le jeu
 
@@ -19,8 +19,10 @@ La table et les votes vivent en mémoire. Un redémarrage du serveur efface les 
 ## Une partie
 
 - Chacun lit sa carte puis confirme. Avec l’Ange, un débat et un vote précèdent la première nuit.
-- La nuit, les téléphones deviennent noirs. Les rôles appelés agissent sur la tablette.
+- La nuit, les rôles appelés agissent sur la tablette ou, si le groupe choisit cette option sans meneur humain, sur leur téléphone.
 - Le jour, le village débat et chacun peut modifier son bulletin jusqu’à la clôture du scrutin.
+
+Au salon, la tablette permet de modifier le nombre de places sans changer le QR. Chaque joueur retrouve sur son téléphone sa carte, les autres joueurs et l’histoire de la partie. Le résumé du matin préserve les choix secrets des rôles.
 
 ## Architecture
 

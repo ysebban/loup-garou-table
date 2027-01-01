@@ -74,7 +74,7 @@ export const ROLE_CATALOG: Record<Role, RoleText> = {
       ['Ensuite', 'Tu joues comme un simple villageois.'],
       ['À savoir', 'Si l’un des amoureux meurt, l’autre meurt de chagrin.'],
     ],
-    more: 'S’ils sont de camps opposés, ils changent de but : ils doivent finir seuls en vie, tous les deux.',
+    more: 'Sans réponse à temps, on te rappelle la nuit suivante. S’ils sont de camps opposés, ils changent de but : ils doivent finir seuls en vie, tous les deux.',
   },
   salvateur: {
     name: 'Salvateur', camp: 'Le village',
@@ -144,7 +144,7 @@ export const ROLE_CATALOG: Record<Role, RoleText> = {
       ['Ensuite', 'Côté village, tu dors. Côté meute, tu chasses avec les loups chaque nuit.'],
       ['À savoir', 'Ton choix est définitif, et personne ne l’apprend.'],
     ],
-    more: 'Si tu choisis la meute, les autres loups te découvrent en ouvrant les yeux avec toi. Sans réponse à temps, tu restes avec le village. La Voyante voit ta carte, pas ton camp. Le Renard sent un loup si tu chasses avec la meute.',
+    more: 'Si tu choisis la meute, les autres loups te découvrent en ouvrant les yeux avec toi. Sans réponse à temps, tu joues avec le village et on te rappelle la nuit suivante. La Voyante voit ta carte, pas ton camp. Le Renard sent un loup si tu chasses avec la meute.',
   },
   'enfant-sauvage': {
     name: 'Enfant sauvage', camp: 'Le village, pour l’instant', group: 'Changent de camp',
@@ -154,7 +154,7 @@ export const ROLE_CATALOG: Record<Role, RoleText> = {
       ['Si ton modèle meurt', 'Tu deviens loup-garou. Dès la nuit suivante, tu chasses avec la meute.'],
       ['À savoir', 'Personne n’est prévenu de ton changement de camp.'],
     ],
-    more: 'Ton modèle ne sait pas que tu l’as choisi. Tu peux donc le défendre pendant les débats sans expliquer pourquoi. Sans réponse à temps, tu n’as pas de modèle et tu restes avec le village.',
+    more: 'Ton modèle ne sait pas que tu l’as choisi. Tu peux donc le défendre pendant les débats sans expliquer pourquoi. Sans réponse à temps, tu n’as pas encore de modèle et on te rappelle la nuit suivante.',
   },
   voleur: {
     name: 'Voleur', camp: 'Selon la carte que tu prends', group: 'Changent de camp',
@@ -164,7 +164,7 @@ export const ROLE_CATALOG: Record<Role, RoleText> = {
       ['Si tu ne prends rien', 'Tu joues comme un simple villageois.'],
       ['À savoir', 'S’il n’y a que des loups dans les cartes écartées, tu dois en prendre un.'],
     ],
-    more: 'Avec le Voleur, deux villageois de plus entrent dans le paquet. Deux cartes restent donc cachées, et un rôle annoncé peut manquer dans la partie. La tablette l’appelle quand même. Si aucun loup n’a été distribué, tu dois prendre celui des cartes écartées. Sans réponse, tu le prends d’office.',
+    more: 'Avec le Voleur, deux villageois de plus entrent dans le paquet. Deux cartes restent donc cachées, et un rôle annoncé peut manquer dans la partie. La tablette l’appelle quand même. Si aucun loup n’a été distribué, tu dois aussi en prendre un. Quand tu dois prendre un loup, sans réponse, tu le prends d’office. Si tu as le choix et que tu ne réponds pas, on te rappelle la nuit suivante.',
   },
   ange: {
     name: 'Ange', camp: 'En solitaire', group: 'Jouent pour eux',

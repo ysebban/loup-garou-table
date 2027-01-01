@@ -6,12 +6,12 @@ export function randomSetup(random: () => number): GameSetup {
   const pick = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)]!;
   // Petite table où tout le monde peut mourir la même nuit, et où un couple mixte peut gagner.
   if (random() < 0.2) {
-    return { expected: 3, wolves: 1, roles: ['cupidon', 'sorciere'], tie: 'none', human: false, electMayor: false, sleepwalking: false, reveal: true };
+    return { expected: 3, wolves: 1, roles: ['cupidon', 'sorciere'], tie: 'none', human: false, electMayor: false, sleepwalking: false, phones: false };
   }
   for (;;) {
     const setup: GameSetup = {
       expected: 3 + Math.floor(random() ** 2 * 9), wolves: 1 + Math.floor(random() * 3),
-      roles: SPECIAL_ROLES.filter(() => random() < 0.55), tie: pick(['runoff', 'none']), human: false, electMayor: false, sleepwalking: false, reveal: random() < 0.5,
+      roles: SPECIAL_ROLES.filter(() => random() < 0.55), tie: pick(['runoff', 'none']), human: false, electMayor: false, sleepwalking: false, phones: false,
     };
     const pack = setup.wolves + (setup.roles.includes('loup-blanc') ? 1 : 0);
     if (setup.wolves + setup.roles.length <= setup.expected && pack * 2 < setup.expected) return setup;
@@ -31,7 +31,7 @@ export function randomCommand(random: () => number, table: Table, expected: numb
   if (roll < 0.17) return { do: 'late', ms: Math.floor(random() * 35_000) };
   if (roll < 0.24) return { do: 'wait', ms: Math.floor(random() * 40_000) };
   const { game, players, tablet } = table.room;
-  const missing = players.all().findIndex((p) => !p.online);
+  const missing = players.all().findIndex((p) => p.connection === null);
   if (random() < 0.4) {
     if (tablet === null) return { do: 'tablet' };
     if (missing >= 0) return { do: 'back', seat: missing };

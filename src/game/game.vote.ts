@@ -25,6 +25,14 @@ export function openVote(game: Game, candidates: readonly string[], runoff: bool
   }
 }
 
+/** Qui a voté pour qui, une fois le scrutin clos : d'abord les voix de la personne en tête, puis les abstentions. */
+function castBallots(game: Game, ranking: readonly string[]): string[] {
+  const rank = (choice: string | null) => (choice ? ranking.indexOf(choice) : ranking.length);
+  return game.voters().map((voter) => ({ voter, choice: game.ballots.choiceOf(voter.id) }))
+    .sort((a, b) => rank(a.choice) - rank(b.choice))
+    .map(({ voter, choice }) => (choice ? `${voter.name} → ${named(game, [choice])}` : `${voter.name} s’abstient`));
+}
+
 export function closeVote(game: Game): void {
   const { state, ballots, config } = game;
   const election = state.ballot === 'election';
@@ -32,13 +40,13 @@ export function closeVote(game: Game): void {
   const scores = state.candidates
     .map((id) => ({ id, votes: ballots.countFor(id) }))
     .sort((a, b) => b.votes - a.votes);
-  const best = scores[0]?.votes ?? 0;
-  state.leaders = scores.filter((s) => best && s.votes === best).map((s) => s.id);
+  state.leaders = ballots.leaders(state.candidates);
   const tally = scores.filter((s) => s.votes).map((s) => `${named(game, [s.id])} · ${s.votes}`).join('   /   ');
   const missing = game.voters().length - ballots.votes;
   const label = election ? 'mairie' : decision ? 'décision du maire' : state.runoff ? 'second tour' : 'vote';
-  state.history.push(
-    `${game.stamp('Jour')} · ${label}${election && state.runoff ? ' · second tour' : ''} — ${tally || 'aucune voix'} · Abstentions ${missing}`);
+  game.record(
+    `${game.stamp('Jour')} · ${label}${election && state.runoff ? ' · second tour' : ''} — ${tally || 'aucune voix'} · Abstentions ${missing}`,
+    castBallots(game, scores.map(({ id }) => id)));
   ballots.clear();
   if (state.leaders.length > 1) {
     if (!election && state.mayor) return openVote(game, state.leaders, false, 'decision');
@@ -50,12 +58,12 @@ export function closeVote(game: Game): void {
   if (election) {
     state.mayor = state.leaders.length === 1 ? state.leaders[0]! : null;
     const result = state.mayor ? `${named(game, [state.mayor])} devient maire.` : 'Pas de maire aujourd’hui.';
-    state.history.push(result);
+    game.record(result);
     game.debate({ text: result, line: state.mayor ? 'mayor' : 'noMayor' });
     return;
   }
   state.afterDeaths = 'NIGHT';
-  if (!best) game.casualties([], decision ? REPORT_TITLES.mayorBlank : REPORT_TITLES.blank);
+  if (!state.leaders.length) game.casualties([], decision ? REPORT_TITLES.mayorBlank : REPORT_TITLES.blank);
   else if (state.leaders.length === 1) game.condemn(state.leaders[0]!);
   else game.casualties([], REPORT_TITLES.tie);
 }

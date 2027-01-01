@@ -20,7 +20,7 @@ export function takeSeat(players: PlayerRepository, name: string, seats: number)
 
 export function reclaimSeat(players: PlayerRepository, token: string): Player {
   const player = players.byToken(token);
-  check(player, 'BAD_TOKEN', 'Place introuvable. Reviens avec le navigateur d’origine.');
+  check(player, 'BAD_TOKEN', 'Ce téléphone n’a plus de place à la table. Entre ton pseudo pour revenir.');
   return player;
 }
 
@@ -32,7 +32,8 @@ export function connect(player: Player, connection: number): number | null {
   return replaced;
 }
 
-export function disconnect(player: Player): void {
+/** `closed` : la page a été fermée. Un téléphone verrouillé ou hors réseau perd sa connexion, pas sa présence. */
+export function disconnect(player: Player, closed: boolean): void {
   player.connection = null;
-  player.online = false;
+  player.online = !closed;
 }

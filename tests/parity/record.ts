@@ -10,13 +10,13 @@ const ATTEMPTS = 300;
 const games = JSON.parse(readFileSync(RECORDED, 'utf8')) as RecordedGame[];
 
 function kept({ seed, setup, steps }: RecordedGame): number {
-  const table = new Table(Object.assign({ human: false, electMayor: false, sleepwalking: false }, setup), seed);
+  const table = new Table(Object.assign({ human: false, electMayor: false, sleepwalking: false, phones: false }, setup), seed);
   const changed = steps.findIndex(([command, expected]) => digest(table.run(command)) !== expected);
   return changed < 0 ? steps.length : changed;
 }
 
 function replay(game: RecordedGame, prefix: readonly Command[], attempt: number): RecordedGame['steps'] | null {
-  const table = new Table(Object.assign({ human: false, electMayor: false, sleepwalking: false }, game.setup), game.seed);
+  const table = new Table(Object.assign({ human: false, electMayor: false, sleepwalking: false, phones: false }, game.setup), game.seed);
   const random = seeded(game.seed * 1000 + attempt);
   const steps: RecordedGame['steps'] = prefix.map((command) => [command, digest(table.run(command))]);
   while (table.room.game.state.phase !== 'ENDED' && steps.length < MAX_STEPS) {

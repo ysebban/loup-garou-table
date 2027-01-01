@@ -3,15 +3,15 @@ import { TabletChannel } from '../../src/channels.ts';
 import type { TabletTable } from '../../src/game/game.messages.ts';
 import type { Display } from '../../src/room/room.messages.ts';
 import { PROTOCOL } from '../../src/shared/protocol.ts';
-import { lobby } from '../room/lobby.view.ts';
 import { contract } from '../shared/contract.ts';
+import { ROOT, TEST } from '../shared/root.ts';
 import { startTablet } from './tablet.page.ts';
 
-
-startTablet<Display, TabletTable, never>({
-  route: '/mj',
-  home: '/',
-  socket: '',
+if (TEST) void import('../test-mode/test-mode.ts');
+else startTablet<Display, TabletTable, never>({
+  route: `${ROOT}mj`,
+  home: ROOT,
+  socket: ROOT,
   storageKey: 'lg.table',
   contract: contract(TabletChannel),
   texts: { eyebrow: 'Table collective', create: 'Créer la table' },
@@ -19,7 +19,6 @@ startTablet<Display, TabletTable, never>({
   closed: () => null,
   fresh: () => false,
   table: (message) => message,
-  lobby,
   opened() {},
   left() {},
 });

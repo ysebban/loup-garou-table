@@ -8,6 +8,7 @@ export class PlayerRepository {
   readonly #byId = new Map<string, Player>();
 
   add(player: Player): void { this.#byId.set(player.id, player); }
+  remove(id: string): void { this.#byId.delete(id); }
   get size(): number { return this.#byId.size; }
   get(id: string): Player | undefined { return this.#byId.get(id); }
   all(): Player[] { return [...this.#byId.values()]; }

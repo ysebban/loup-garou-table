@@ -25,6 +25,9 @@ export interface GameDeps {
   rules?: readonly RuleModule[];
 }
 
+/** Une nuit a toujours son résumé : l'écran n'a pas à deviner s'il manque. */
+const orNone = (lines: string[]) => (lines.length ? lines : ['Personne n’a agi cette nuit.']);
+
 interface Victory { winner: Winner; story?: string }
 
 const WINNER_TITLES: Record<Winner, string> = {
@@ -44,20 +47,29 @@ const WINNER_LINES: Record<Winner, LineId> = {
  * Il tient les phases, l'horloge et l'ordre de résolution. Les pouvoirs vivent dans `rules/`.
  * Il ne connaît ni le réseau ni les écrans : chaque méthode indique qui doit recevoir une nouvelle vue.
  */
+/** Commandes qui répondent à chaque demande du téléphone. */
+const ANSWERS: Record<PlayerAction['kind'], readonly Act['kind'][]> = {
+  ready: ['ready'], debate: ['ready', 'wait'], vote: ['vote', 'pass'], hunter: ['hunter'],
+};
+
 export class Game {
-  readonly config: GameConfig;
   readonly players: PlayerRepository;
   readonly ballots = new BallotRepository();
   readonly state: GameState;
-  readonly rules: readonly Rule[];
-  effects: NightEffects = { bite: null, healed: false, killed: [] };
+  readonly #modules: readonly RuleModule[];
+  #config: GameConfig;
+  #rules: readonly Rule[];
+  effects: NightEffects = { bite: null, healed: false, killed: [], deeds: [] };
   readonly now: () => number;
   readonly #random: () => number;
   readonly #pace: number;
   #tabletPresent = false;
+  /** Personnes prêtes à voter pendant le débat en cours. C'est une indication : la tablette ouvre le vote. */
+  readonly #eager = new Set<string>();
 
   constructor({ config, players, now, random, pace, rules = RULES }: GameDeps) {
-    this.config = config;
+    this.#config = config;
+    this.#modules = rules;
     this.players = players;
     this.now = now;
     this.#random = random;
@@ -68,18 +80,27 @@ export class Game {
       clips: [], about: [], until: null, remaining: null, night: 0, aside: [], current: null, candidates: [], leaders: [], runoff: false, hunter: null,
       mayor: null, ballot: 'verdict', afterDeaths: 'DEBATE', winner: null, history: [],
     };
-    this.rules = rules.filter(({ active }) => active(config)).map(({ create }) => create(this));
+    this.#rules = this.#activate();
+  }
+
+  get config(): GameConfig { return this.#config; }
+  get rules(): readonly Rule[] { return this.#rules; }
+
+  #activate(): Rule[] { return this.#modules.filter(({ active }) => active(this.#config)).map(({ create }) => create(this)); }
+
+  /** Change les effectifs tant que les cartes ne sont pas distribuées. */
+  compose(config: GameConfig): void {
+    check(this.state.phase === 'LOBBY', 'STARTED', 'Les cartes sont déjà distribuées.');
+    check(config.expected >= this.players.size, 'FULL', 'Retirez d’abord un joueur.');
+    this.#config = config;
+    this.#rules = this.#activate();
   }
 
   // ---- Horloge et pause
 
-  /** Les téléphones peuvent dormir la nuit, et un scrutin garde son échéance : ces étapes ne s'arrêtent pas. */
+  /** Seule l'absence de la tablette suspend la partie : un téléphone verrouillé ne bloque jamais la table. */
   get paused(): boolean {
-    const { phase, hunter } = this.state;
-    if (phase === 'NIGHT' || phase === 'VOTE' || phase === 'ENDED') return false;
-    if (!this.#tabletPresent) return true;
-    if (phase === 'CARDS') return this.players.alive().some((p) => !p.online);
-    return phase === 'HUNTER' && !this.playerOf(hunter)?.online;
+    return !this.#tabletPresent && !['NIGHT', 'VOTE', 'ENDED'].includes(this.state.phase);
   }
 
   /** Secondes restantes à afficher, ou null si l'étape n'est pas chronométrée ou attend quelqu'un. */
@@ -135,22 +156,29 @@ export class Game {
   /** Ce que le bouton de la tablette ouvrira, ou null si l'étape n'attend pas le village. */
   get next(): NextStep | null {
     switch (this.state.phase) {
+      case 'LOBBY': return this.players.size === this.config.expected ? 'deal' : null;
       case 'REPORT': return this.#outlook().next;
       case 'DEBATE': return 'verdict';
       case 'TIE': return 'runoff';
       case 'VOTE': return 'close';
+      // Un téléphone absent ne retient personne : la table continue sans lui, si elle le décide.
+      case 'CARDS': return this.players.all().some((p) => p.connection !== null && !p.ready) ? null : 'continue';
+      case 'HUNTER': return (this.playerOf(this.state.hunter)?.connection ?? null) !== null ? null : 'continue';
       default: return null;
     }
   }
 
   #next(): Change {
     switch (this.state.phase) {
+      case 'LOBBY': this.#deal(); return 'all';
       case 'NIGHT': return tickNight(this);
       case 'BOND': resumeNight(this); return 'all';
       case 'VOTE': closeVote(this); return 'all';
       case 'REPORT': this.#settle(); return 'all';
       case 'DEBATE': openVote(this, idsOf(this.players.alive()), false); return 'all';
       case 'TIE': openVote(this, this.state.leaders, true, this.state.ballot); return 'all';
+      case 'CARDS': this.#open(); return 'all';
+      case 'HUNTER': this.#shoot([]); return 'all';
       default: return null;
     }
   }
@@ -160,14 +188,14 @@ export class Game {
   enter(phase: Phase, title: string, text: string, seconds = 0, clips: LineId[] = [], about: readonly string[] = []): void {
     Object.assign(this.state, { phase, title, text, clips, about });
     this.state.turn++;
+    this.#eager.clear();
     this.startTimer(seconds);
     this.syncPause();
   }
 
-  /** Distribue les cartes dès que toutes les places sont prises et présentes. */
-  dealWhenComplete(): void {
+  /** La tablette distribue quand toutes les places sont prises, même par un téléphone verrouillé. */
+  #deal(): void {
     const players = this.players.all();
-    if (this.state.phase !== 'LOBBY' || players.length < this.config.expected || players.some((p) => !p.online)) return;
     const { hands, aside } = deal(this.config, this.#random);
     players.forEach((player, i) => { player.role = hands[i]!; });
     this.state.aside = aside;
@@ -182,6 +210,14 @@ export class Game {
     this.enter('DEBATE', 'Le débat du village', speak(clips), 0, [...clips]);
   }
 
+  /** Ajoute un moment à l'histoire de la partie. */
+  record(text: string, details: readonly string[] = [], named?: readonly string[]): void {
+    this.state.history.push({ text, details, ...(named && { named }) });
+  }
+
+  /** Note ce qu'un rôle vient de faire. `told` paraît au matin, sans nom. `named` attend la fin de la partie. */
+  tell(told: string | null, named: string): void { this.effects.deeds.push({ told, named }); }
+
   /** Repère d'un événement dans la chronique. */
   stamp(label: string): string { return this.state.night ? `${label} ${this.state.night}` : 'Avant la nuit 1'; }
 
@@ -191,6 +227,7 @@ export class Game {
     if (phase === 'HUNTER' && player.id === hunter) return { kind: 'hunter', targets: idsOf(this.players.alive()) };
     if (!player.alive) return null;
     if (phase === 'CARDS' && !player.ready) return { kind: 'ready' };
+    if (phase === 'DEBATE' && this.mayVote(player)) return { kind: 'debate', ready: this.isEager(player) };
     if (phase === 'VOTE') {
       if (!this.voters().includes(player)) return null;
       return {
@@ -202,6 +239,8 @@ export class Game {
     }
     return null;
   }
+
+  isEager(player: Player): boolean { return this.#eager.has(player.id); }
 
   /** Aucune règle n'interdit à cette personne d'en éliminer une autre, par un vote ou un pouvoir. */
   mayKill(actor: Player, target: Player): boolean {
@@ -218,7 +257,12 @@ export class Game {
     check(command.turn === this.state.turn && !this.expired, 'STALE', 'Cette étape est terminée.');
     check(!this.paused, 'PAUSED', 'En attente de reconnexion.');
     const action = this.actionFor(player);
-    check(action?.kind === (command.kind === 'pass' ? 'vote' : command.kind), 'FORBIDDEN', 'Action indisponible.');
+    check(action && ANSWERS[action.kind].includes(command.kind), 'FORBIDDEN', 'Action indisponible.');
+    if (action.kind === 'debate') {
+      if (command.kind === 'ready') this.#eager.add(player.id);
+      else this.#eager.delete(player.id);
+      return 'all';
+    }
     if (command.kind === 'ready' || action.kind === 'ready') {
       player.ready = true;
       if (this.players.all().every((p) => p.ready)) this.#open();
@@ -230,14 +274,19 @@ export class Game {
       this.ballots.cast(player.id, target);
       if (this.ballots.size === this.voters().length) closeVote(this);
     } else if (target) {
-      this.state.hunter = null;
-      this.casualties([target], REPORT_TITLES.shot);
+      this.#shoot([target]);
     }
     return 'all';
   }
 
-  nightInput(input: NightInput): Change {
-    return nightInput(this, input);
+  /** Dernier tir, ou aucun si le Chasseur n'est pas revenu. */
+  #shoot(targets: readonly string[]): void {
+    this.state.hunter = null;
+    this.casualties(targets, REPORT_TITLES.shot);
+  }
+
+  nightInput(input: NightInput, player?: Player): Change {
+    return nightInput(this, input, player);
   }
 
   // ---- Morts et victoire
@@ -260,7 +309,7 @@ export class Game {
       if (!pardon) continue;
       const text = pardon.text ?? LINES[pardon.line];
       if (!this.mayVote(player) && this.state.mayor === id) this.state.mayor = null;
-      this.state.history.push(`${this.stamp(REPORT_TITLES.verdict)} · ${text}`);
+      this.record(`${this.stamp(REPORT_TITLES.verdict)} · ${text}`);
       return this.enter('REPORT', REPORT_TITLES.verdict, text, 0, [pardon.line]);
     }
     this.casualties([id], REPORT_TITLES.verdict);
@@ -280,20 +329,26 @@ export class Game {
     const victims = new Set(initial);
     // Un Set grandit pendant son parcours : les morts entraînées en entraînent d'autres, chacune une seule fois.
     for (const _ of victims) for (const rule of this.rules) for (const id of rule.drags?.(victims) ?? []) victims.add(id);
-    const dead = [...victims].map((id) => this.playerOf(id)).filter((p) => p !== undefined).filter((p) => p.alive);
+    // Dans l'ordre des places : celui des pouvoirs dirait qui a tué qui.
+    const dead = this.players.alive().filter(({ id }) => victims.has(id));
     for (const player of dead) {
       player.alive = false;
       if (state.mayor === player.id) state.mayor = null;
       for (const rule of this.rules) rule.died?.(player);
     }
     const result = dead.length ? `Hors jeu — ${namesOf(dead)}.` : 'Aucune élimination.';
-    state.history.push(`${this.stamp(label)} · ${result}`);
+    for (const rule of this.rules) rule.aftermath?.();
+    const { deeds } = this.effects;
+    this.effects.deeds = [];
+    const names = deeds.map(({ named }) => named);
+    if (label === REPORT_TITLES.dawn) this.record(`${this.stamp(label)} · ${result}`, orNone(deeds.flatMap(({ told }) => told ?? [])), orNone(names));
+    else this.record(`${this.stamp(label)} · ${result}`, [], names);
     const about = idsOf(dead);
     const clip = !dead.length ? 'safe' : dead.length > 1 ? 'out' : 'outOne';
     if (label === REPORT_TITLES.dusk) return this.enter('REPORT', label, `${LINES.rust} ${result}`, 0, ['rust', clip], about);
     if (label !== REPORT_TITLES.dawn) return this.enter('REPORT', label, result, 0, [clip], about);
     const notices = this.rules.flatMap((rule) => rule.morning?.() ?? []).map(({ line, text = LINES[line] }) => ({ line, text }));
-    state.history.push(...notices.map(({ text }) => `${this.stamp(label)} · ${text}`));
+    for (const { text } of notices) this.record(`${this.stamp(label)} · ${text}`);
     this.enter('REPORT', label, [LINES.day, result, ...notices.map(({ text }) => text)].join(' '), 0,
       ['day', clip, ...notices.map(({ line }) => line)], about);
   }
@@ -315,7 +370,7 @@ export class Game {
       const { winner, story = '' } = victory;
       this.state.winner = winner;
       this.enter('ENDED', WINNER_TITLES[winner],
-        `${story} La partie est terminée. Retrouvez les événements publics ci-dessous.`.trim(), 0, [WINNER_LINES[winner]]);
+        `${story} La partie est terminée. L’histoire raconte tout, nuit après nuit.`.trim(), 0, [WINNER_LINES[winner]]);
     } else if (next === 'continue') this.enter('HUNTER', 'Dernier tir', LINES.hunter, 0, ['hunter']);
     else if (next === 'night') this.#dusk();
     else if (next === 'election') openElection(this);

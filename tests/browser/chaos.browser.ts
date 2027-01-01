@@ -147,6 +147,7 @@ it('salon et nuit : une réplique à la fois, coupée net par le bouton Son, le 
   assert.ok(!/Ana|Bob|Joueur/.test(notes), 'aucun prénom');
 
   await join('Dernière');
+  await page.click('#advance');
   for (const phone of phones) {
     const { table: cards } = await phone.wait((m) => m.table?.phase === 'CARDS' && !m.table.paused);
     phone.send({ t: 'act', turn: cards.turn, kind: 'ready' });
@@ -211,6 +212,7 @@ it('gestes : le décor répond au salon, un bouton non, et la nuit n’écoute p
 
   const phones = await Promise.all(Array.from({ length: 8 }, () => Client.open(port, 'player')));
   phones.forEach((phone, i) => phone.send({ t: 'join', ...V, code, name: `Joueur${i}` }));
+  await page.click('#advance');
   for (const phone of phones) {
     const { table: cards } = await phone.wait((m) => m.table?.phase === 'CARDS' && !m.table.paused);
     phone.send({ t: 'act', turn: cards.turn, kind: 'ready' });

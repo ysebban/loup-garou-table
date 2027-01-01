@@ -9,10 +9,10 @@ import { PlayerChannel, TabletChannel } from '../../src/channels.ts';
 import type { Personal, TabletTable } from '../../src/game/game.messages.ts';
 import type { GameSetup } from '../../src/room/room.messages.ts';
 import { validator } from '../../src/shared/validate.ts';
-import { PROTOCOL } from '../../src/shared/protocol.ts';
+import { PAGE_CLOSED, PROTOCOL } from '../../src/shared/protocol.ts';
 
 export const setup: GameSetup = {
-  expected: 5, wolves: 1, roles: [], tie: 'runoff', human: false, electMayor: false, sleepwalking: false, reveal: false,
+  expected: 5, wolves: 1, roles: [], tie: 'runoff', human: false, electMayor: false, sleepwalking: false, phones: false,
 };
 export const V = { v: PROTOCOL } as const;
 
@@ -115,7 +115,16 @@ export class Client {
     const reply = await this.wait((m) => m.t === 'error', from);
     assert.equal(reply.code, code, `${JSON.stringify(message)} → ${reply.message}`);
   }
-  async close(): Promise<void> { this.socket.close(); await this.closed; }
+  /** Ferme la page. Un code ordinaire coupe seulement la connexion, comme un téléphone qui se verrouille. */
+  async close(code = PAGE_CLOSED): Promise<void> { this.socket.close(code); await this.closed; }
+}
+
+/** Attend que le serveur ait vu ce téléphone partir : sa page se ferme parfois avant qu'il l'apprenne. */
+export async function gone({ rooms }: Awaited<ReturnType<typeof serve>>['app'], id: string): Promise<void> {
+  for (let tries = 0; rooms.all()[0]!.players.get(id)!.connection !== null; tries++) {
+    assert.ok(tries < 300, 'le serveur croit ce téléphone encore là');
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
 }
 
 /** Table ouverte et téléphones assis. Avec le tirage fixe, la première place est le loup. */
@@ -128,6 +137,8 @@ export async function seat(port: number, config: GameSetup = setup) {
     const joined = await phone.ok({ t: 'join', ...V, code: room.code, name: `Nom${i}` }, 'joined');
     phones.push(Object.assign(phone, { seat: joined }));
   }
+  tablet.send({ t: 'advance', turn: 1, stage: null });
+  await tablet.table('CARDS');
   return { tablet, room, phones };
 }
 export async function readyAll(phones: Client[]): Promise<void> {

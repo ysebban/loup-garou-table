@@ -3,7 +3,7 @@ import type { Player } from '../player/player.model.ts';
 import { check } from '../shared/errors.ts';
 import type { Change, Game } from './game.core.ts';
 import type { NightInput, NightPanel } from './game.messages.ts';
-import { NIGHT_ORDER, NIGHT_TITLES, REPORT_TITLES, type NightState, type NightStep } from './game.model.ts';
+import { type CallStatus, NIGHT_ORDER, NIGHT_TITLES, REPORT_TITLES, type NightChoice, type NightState, type NightStep } from './game.model.ts';
 import type { NightCall } from './rules/rule.ts';
 
 const isRest = (step: NightStep): step is 'sleep' | 'bond' | 'dawn' => ['sleep', 'bond', 'dawn'].includes(step);
@@ -40,16 +40,20 @@ export function startNight(game: Game): void {
   const { state } = game;
   state.night++;
   game.ballots.clear();
-  game.effects = { bite: null, healed: false, killed: [] };
+  game.effects = { bite: null, healed: false, killed: [], deeds: [] };
   for (const rule of game.rules) rule.dusk?.();
-  state.current = { step: 'sleep', stage: 'rest', vision: null, queue: stepsAfter(game, 'sleep') };
+  state.current = { step: 'sleep', stage: 'rest', vision: null, queue: stepsAfter(game, 'sleep'), answered: false, done: [] };
   announce(game, state.current, null);
 }
 
 function nextCall(game: Game): void {
   const night = nightOf(game);
   const previous = night.step;
-  if (!isRest(previous)) callOf(game, previous).close?.();
+  if (!isRest(previous)) {
+    callOf(game, previous).close?.();
+    night.done.push({ kind: previous, answered: night.answered });
+  }
+  night.answered = false;
   night.queue = stepsAfter(game, previous);
   night.step = night.queue.shift()!;
   announce(game, night, previous);
@@ -57,7 +61,7 @@ function nextCall(game: Game): void {
 
 function announce(game: Game, night: NightState, previous: NightStep | null): void {
   const { step } = night;
-  const clips = [`${previous}End`, step].filter(isLine);
+  const clips = [`${previous}End`, game.config.phones && !isRest(step) ? `${step}Phone` : step].filter(isLine);
   if (isRest(step)) {
     night.stage = 'rest';
     // Le temps de reprendre son téléphone, de le déverrouiller et de lire sa carte.
@@ -79,9 +83,41 @@ export function resumeNight(game: Game): void {
 }
 
 function waitForRole(game: Game): Change {
-  nightOf(game).stage = 'waiting';
-  game.startTimer(30);
-  return 'tablet';
+  const night = nightOf(game);
+  // Au téléphone, l'écran de la personne appelée s'ouvre tout seul. Le délai compte le temps de le déverrouiller.
+  // Le même pour un rôle que personne ne joue : plus court, il dirait à toute la table que la carte est écartée.
+  const opens = game.config.phones;
+  night.stage = opens ? 'acting' : 'waiting';
+  game.startTimer(opens ? 45 : 30);
+  return screens(game);
+}
+
+/** Où en est chaque appel de la nuit, dans l'ordre. C'est ce que la tablette dit à voix haute, et rien de plus. */
+export function nightCalls(game: Game): { kind: NightChoice; status: CallStatus }[] {
+  const { step, stage, answered, done } = nightOf(game);
+  // Relue à chaque envoi : le Voleur vient peut-être de faire entrer la meute, et elle ne doit pas s'absenter un instant.
+  const queue = stepsAfter(game, step);
+  // Une vision en cours reste un appel en cours : son arrivée dirait qu'un choix a été fait, pas un tour passé.
+  const closed = stage === 'covered';
+  // Sans loup en jeu, la meute attend le Voleur : ne pas l'annoncer dirait où sont les loups.
+  const owed = game.rules.some((rule) => rule.owesWolf?.(game.players.alive()));
+  return NIGHT_ORDER.flatMap((kind): { kind: NightChoice; status: CallStatus }[] => {
+    if (isRest(kind)) return [];
+    const past = done.find((call) => call.kind === kind);
+    if (past) return [{ kind, status: past.answered ? 'answered' : 'silent' }];
+    if (kind === step) return [{ kind, status: !closed ? 'called' : answered ? 'answered' : 'silent' }];
+    return queue.includes(kind) || (kind === 'loups' && owed) ? [{ kind, status: 'waiting' }] : [];
+  });
+}
+
+/** Écrans qui suivent l'appel en cours. */
+const screens = ({ config }: Game): Change => (config.phones ? 'all' : 'tablet');
+
+/** Les réponses au téléphone sont closes : second tour de la meute, ou fin de l'appel. */
+function closeCall(game: Game, call: NightCall): Change {
+  if (!call.tally?.()) return cover(game);
+  game.enter('NIGHT', NIGHT_TITLES[call.kind], LINES.tie, 30, ['tie']);
+  return 'all';
 }
 
 function cover(game: Game): Change {
@@ -89,7 +125,8 @@ function cover(game: Game): Change {
   night.vision = null;
   night.stage = 'covered';
   game.startTimer(5);
-  return 'tablet';
+  // Les téléphones apprennent que l'appel est terminé.
+  return 'all';
 }
 
 export function tickNight(game: Game): Change {
@@ -99,6 +136,7 @@ export function tickNight(game: Game): Change {
     return 'all';
   }
   if (stage === 'calling') return waitForRole(game);
+  if (stage === 'acting' && game.config.phones) return closeCall(game, callOf(game, step));
   if (stage === 'acting' || stage === 'vision') return cover(game);
   nextCall(game);
   return 'all';
@@ -120,26 +158,48 @@ function dawn(game: Game): void {
   const absorbed = bitten && !killed.includes(bitten.id) && game.rules.some((rule) => rule.absorbs?.(bitten));
   // Avant d'appliquer les morts : la meute entière est encore là pour répondre de son attaque.
   if (bitten && !absorbed) for (const rule of game.rules) rule.devoured?.(bitten);
+  for (const rule of game.rules) rule.recount?.();
   game.state.afterDeaths = 'DEBATE';
   game.casualties([...(bitten && !absorbed ? [bitten.id] : []), ...killed], REPORT_TITLES.dawn);
 }
 
-/** Contenu de la tablette pour l'appel en cours. Seule vue qui dépend des rôles vivants. */
-export function nightPanel(game: Game): NightPanel {
+/** Contenu de la tablette pour l'appel en cours. Si la nuit se joue au téléphone, elle ne fait qu'annoncer. */
+export const nightPanel = (game: Game): NightPanel =>
+  (game.config.phones && nightOf(game).stage !== 'calling' ? { stage: 'rest' } : panelOf(game));
+
+const isCalled = (game: Game, player: Player): boolean => {
+  const { step } = nightOf(game);
+  return player.alive && !isRest(step) && callOf(game, step).acts(player);
+};
+
+/** Personnes que l'appel en cours concerne. */
+export const calledNow = (game: Game): Player[] => game.players.alive().filter((p) => isCalled(game, p));
+
+/** Contenu du téléphone de la personne appelée, ou null si le sien montre seulement le suivi. */
+export function phonePanel(game: Game, player: Player): NightPanel | null {
+  // Appel terminé, avec ou sans réponse : cette personne suit la nuit comme les autres.
+  if (!game.config.phones || !isCalled(game, player) || ['calling', 'covered'].includes(nightOf(game).stage)) return null;
+  return panelOf(game, player);
+}
+
+/** Seule vue qui dépend des rôles vivants. */
+function panelOf(game: Game, player?: Player): NightPanel {
   const { step, stage, vision } = nightOf(game);
   if (stage === 'vision') return { stage, ...vision! };
   if (isRest(step)) return { stage: 'rest' };
-  return stage === 'acting' ? { stage, ...callOf(game, step).panel() } : { stage };
+  return stage === 'acting' ? { stage, ...callOf(game, step).panel(player) } : { stage };
 }
 
 /**
  * Saisie sur la tablette. Aucun nom d'acteur n'est demandé : la présence de la bonne personne
- * devant l'écran relève de la confiance à table.
+ * devant l'écran relève de la confiance à table. Au téléphone, `player` doit être la personne appelée.
  */
-export function nightInput(game: Game, input: NightInput): Change {
+export function nightInput(game: Game, input: NightInput, player?: Player): Change {
   const { state } = game;
   check(state.phase === 'NIGHT' && input.turn === state.turn && !game.expired, 'STALE', 'Appel terminé.');
   const night = nightOf(game);
+  check(game.config.phones && input.kind !== 'spoken' ? player && isCalled(game, player) : !player,
+    'FORBIDDEN', 'Ce n’est pas à cet écran de jouer.');
   if (input.kind === 'spoken') return !game.config.human && night.stage === 'calling' ? waitForRole(game) : null;
   if (input.kind === 'wake' && night.stage === 'waiting') {
     // Rôle absent de la partie : l'écran reste identique jusqu'à la fin du délai. Seul un MJ hors jeu peut le savoir.
@@ -153,13 +213,19 @@ export function nightInput(game: Game, input: NightInput): Change {
   }
   if (input.kind === 'hide' && night.stage === 'vision') return cover(game);
 
-  const panel = nightPanel(game);
-  check(panel.stage === 'acting' && input.kind === panel.kind, 'FORBIDDEN', 'Action indisponible.');
+  const panel = player ? phonePanel(game, player) : nightPanel(game);
+  check(panel?.stage === 'acting' && input.kind === panel.kind, 'FORBIDDEN', 'Action indisponible.');
   const chosen = 'targets' in input ? input.targets : 'target' in input ? [input.target, 'second' in input ? input.second : null] : [];
   for (const id of chosen) {
     check(id === null || panel.targets.includes(id), 'BAD_TARGET', 'Cible interdite.');
   }
-  const seen = callOf(game, input.kind).choose(input);
+  const call = callOf(game, input.kind);
+  const seen = call.choose(input, player);
+  night.answered = true;
+  if (player && call.tally) {
+    const waiting = game.players.alive().some((p) => call.acts(p) && !game.ballots.has(p.id));
+    return waiting ? 'all' : closeCall(game, call);
+  }
   if (!seen) return cover(game);
   if ('wolf' in seen) night.vision = seen;
   else {
@@ -168,5 +234,5 @@ export function nightInput(game: Game, input: NightInput): Change {
   }
   night.stage = 'vision';
   game.startTimer(6);
-  return 'tablet';
+  return screens(game);
 }

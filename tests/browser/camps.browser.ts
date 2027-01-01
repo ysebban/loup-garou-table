@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
-import { browse } from '../support/browser.ts';
+import { browse, readCard } from '../support/browser.ts';
 import { seat, setup } from '../support/client.ts';
 
 it('Chien-loup et Enfant sauvage : le choix se fait sur la tablette, et seul leur téléphone dit leur camp', async (t) => {
@@ -26,17 +26,14 @@ it('Chien-loup et Enfant sauvage : le choix se fait sur la tablette, et seul leu
     return phone;
   })) as [typeof page, typeof page];
   const read = async (phone: typeof page) => {
-    await phone.locator('#card').hover();
-    await phone.mouse.down();
-    await phone.waitForSelector('#card-face h2');
-    const text = await phone.innerText('#card-face');
-    await phone.mouse.up();
+    let text = '';
+    await readCard(phone, async () => { text = await phone.innerText('#card-face'); });
     return text;
   };
   assert.match(await read(dog), /Le camp de ton choix/);
   assert.match(await read(child), /Le village, pour l’instant/);
 
-  for (const player of all) game.act(player, { t: 'act', turn: game.state.turn, kind: 'ready' });
+  for (const player of all) if (!player.ready) game.act(player, { t: 'act', turn: game.state.turn, kind: 'ready' });
   const until = async (done: () => boolean) => {
     for (const limit = Date.now() + 8000; !done();) {
       assert.ok(Date.now() < limit);
@@ -81,6 +78,6 @@ it('Chien-loup et Enfant sauvage : le choix se fait sur la tablette, et seul leu
   await child.waitForTimeout(100);
   assert.match(await read(child), /Ton modèle est mort/);
   assert.doesNotMatch(await child.innerText('body'), /meute|loup-garou/i, 'carte relâchée, plus rien ne le dit');
-  assert.doesNotMatch(await page.innerText('body'), /sauvage|Chien-loup/i);
+  assert.doesNotMatch(await page.innerText('body'), /\(Chien-loup\)|\(Enfant sauvage\)|choisi la meute|a rejoint la meute/i, 'le matin dit ce qu’ils ont fait, jamais qui ni quel camp');
   assert.deepEqual(errors, []);
 });

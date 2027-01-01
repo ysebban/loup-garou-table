@@ -20,7 +20,7 @@ export function baseUrl({ host, secure, port, publicUrl }: Origin): string {
 }
 
 export async function invitation(base: string, code: string): Promise<{ joinUrl: string; qr: string }> {
-  const joinUrl = `${base}/?code=${code}`;
+  const joinUrl = `${base}/join?code=${code}`;
   const qr = await QRCode.toDataURL(joinUrl, {
     errorCorrectionLevel: 'M', margin: 2, scale: 8, color: { dark: '#0b0b0cff', light: '#f3efe6ff' },
   });

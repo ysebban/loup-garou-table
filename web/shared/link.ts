@@ -1,3 +1,4 @@
+import { PAGE_CLOSED } from '../../src/shared/protocol.ts';
 import type { Contract } from './contract.ts';
 
 export interface LinkEvents<M> {
@@ -38,6 +39,9 @@ export class Link<In, Out extends object> {
       this.#unanswered ||= Date.now();
       this.#write({ t: 'ping' });
     }, PING_MS);
+    // Seule une page fermée le dit. Verrouiller son téléphone ou changer d'application ne quitte pas la table.
+    window.addEventListener('pagehide', () => this.#socket?.close(PAGE_CLOSED));
+    window.addEventListener('pageshow', ({ persisted }) => { if (persisted && !this.#superseded) this.reconnect(); });
     window.addEventListener('online', () => this.#probe());
     document.addEventListener('visibilitychange', () => { if (!document.hidden) this.#probe(); });
   }

@@ -25,6 +25,43 @@ it('liens et clés invalides : la tablette revient aux réglages, le téléphone
   assert.deepEqual(errors, []);
 });
 
+it('/join demande le code, et rend sa place dans un autre navigateur quand la tablette accepte', async (t) => {
+  const { open, phone, shot, app, errors } = await browse(t, { pace: 1 });
+  const table = await open('/');
+  await table.waitForSelector('#status.online');
+  assert.equal(await table.getAttribute('#have-code', 'href'), './join');
+  await table.selectOption('#tie', 'none');
+  await table.click('#create');
+  const code = (await table.textContent('.invite strong'))!;
+  const first = await phone('/join');
+  await first.fill('#i-code', code.toLowerCase());
+  await first.fill('#i-name', 'Ana');
+  await first.click('#b-join');
+  await first.getByText('En attente des autres téléphones.').waitFor();
+  assert.equal(new URL(first.url()).search, `?code=${code}`);
+  await table.locator('.places .is-lit').waitFor();
+  // Fermer la page quitte la table ; la place reste à son nom.
+  await first.goto('about:blank');
+  await table.getByText('Ana · absent').waitFor();
+
+  const other = await phone(`/join?code=${code}`);
+  assert.ok(!await other.isVisible('#i-code'), 'le QR remplit le code');
+  await other.fill('#i-name', 'ana');
+  await other.click('#b-join');
+  const [number] = (await other.getByText(/demande n° \d+/).innerText()).match(/n° \d+/)!;
+  await table.getByText(`revient sur un autre téléphone, demande ${number}.`).waitFor();
+  await shot(table, 'demande-de-place');
+  await table.getByRole('button', { name: 'Refuser' }).click();
+  await other.getByText('La tablette a refusé.').waitFor();
+  await other.click('#b-join');
+  await other.getByText('En attente…').waitFor();
+  await table.getByRole('button', { name: 'Accepter' }).click();
+  await other.getByText('En attente des autres téléphones.').waitFor();
+  await table.waitForSelector('#claims', { state: 'hidden' });
+  assert.equal(app.rooms.all()[0]!.players.size, 1);
+  assert.deepEqual(errors, []);
+});
+
 it('place reprise ailleurs, puis redémarrage du serveur : chaque écran dit quoi faire', async (t) => {
   const { open, phone, stop, port, errors } = await browse(t, { pace: 1 });
   const table = await open('/');

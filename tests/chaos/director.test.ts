@@ -145,7 +145,7 @@ describe('Chaos : le jour', () => {
     assert.deepEqual(said([before, dawn(2, 0)], 6), ['aube-sans-mort', 'reveil']);
     assert.deepEqual(said([before, dawn(2, 1)], 6), ['aube-un-mort', 'reveil']);
     assert.deepEqual(said([before, dawn(2, 2)], 6), ['aube-plusieurs-morts', 'reveil']);
-    const dream = dawn(2, 0, { history: ['Aube 1 · La Voyante a parlé dans son sommeil. Elle a vu Cupidon.'] });
+    const dream = dawn(2, 0, { history: [{ text: 'Aube 1 · La Voyante a parlé dans son sommeil. Elle a vu Cupidon.', details: ['La Voyante a regardé une carte.'] }] });
     assert.deepEqual(said([before, dream], 9), []);
     const debate = { phase: 'DEBATE' as const, turn: 3, night: 1, title: 'Le débat du village' };
     assert.deepEqual(said([before, dream, view(debate)], 100), ['songe']);

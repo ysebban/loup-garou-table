@@ -5,6 +5,7 @@ import logo from '../assets/ui/logo.webp';
 import { roleCard } from '../game/roles.ts';
 import { $, $$ } from '../shared/dom.ts';
 import { draw, html } from '../shared/html.ts';
+import { packOf, problemOf, villagersOf } from './census.ts';
 
 export interface SetupTexts { eyebrow: string; create: string }
 type Counter = 'expected' | 'wolves';
@@ -19,10 +20,6 @@ const SHORT: Partial<Record<SpecialRole, string>> = { chevalier: 'Chevalier', id
 
 /** Durée du rappel rouge après un refus, en millisecondes. */
 const REFUSAL_MS = 1600;
-
-interface Census { expected: number; wolves: number; roles: readonly SpecialRole[] }
-const packOf = ({ wolves, roles }: Census): number => wolves + (roles.includes('loup-blanc') ? 1 : 0);
-const villagersOf = ({ expected, wolves, roles }: Census): number => expected - wolves - roles.length;
 
 /** Réglages d'une nouvelle table. Un ajout qui rendrait la partie impossible est refusé sur place. Les effectifs restent en place si la page revient à l'accueil. */
 export class SetupView {
@@ -80,7 +77,7 @@ export class SetupView {
       button.onclick = () => {
         const added = !this.#roles.includes(role);
         const roles = added ? [...this.#roles, role] : this.#roles.filter((r) => r !== role);
-        const problem = added && this.#problem({ ...this.#count, roles });
+        const problem = added && problemOf({ ...this.#count, roles });
         if (problem) return this.#refuse(button, problem);
         this.#roles = roles;
         this.#explain(role);
@@ -91,20 +88,13 @@ export class SetupView {
       button.onclick = () => {
         const key = button.dataset.k as Counter;
         const count = { ...this.#count, [key]: this.#count[key] + Number(button.dataset.n) };
-        const problem = this.#problem({ ...count, roles: this.#roles });
+        const problem = problemOf({ ...count, roles: this.#roles });
         if (problem) return this.#refuse(button.parentElement!, key === 'expected' ? 'Pas moins de joueurs avec ces cartes. Enlevez d’abord un loup ou un rôle.' : problem);
         Object.assign(this.#count, count);
         this.#refresh();
       };
     }
     this.#refresh();
-  }
-
-  /** Ce qui empêcherait de jouer avec ces effectifs, et comment s'en sortir. */
-  #problem(census: Census): string | null {
-    const more = census.expected < LIMITS.maxPlayers ? 'Rajoutez des joueurs ou enlevez' : 'Enlevez';
-    if (packOf(census) * 2 >= census.expected) return `Trop de loups. ${more} des loups.`;
-    return villagersOf(census) < 0 ? `La table est pleine. ${more} un loup ou un rôle.` : null;
   }
 
   /** Le geste ne change rien : la carte ou l'effectif tremble, rougit, et la raison s'affiche. */
@@ -124,8 +114,8 @@ export class SetupView {
       ...this.#count,
       roles: this.#roles, human: this.#human, electMayor: this.#mayor,
       tie: value('#tie') as GameSetup['tie'],
-      reveal: value('#reveal') === 'yes',
       sleepwalking: this.#roles.includes('voyante') && value('#sleepwalking') === 'yes',
+      phones: !this.#human && value('#phones') === 'yes',
     };
   }
 
@@ -152,6 +142,7 @@ export class SetupView {
     $('#amount').textContent = `${this.#roles.length} / ${SPECIAL_ROLES.length}`;
     $<HTMLOutputElement>('#expected').value = String(expected);
     $<HTMLOutputElement>('#wolves').value = String(wolves);
+    $('#where').hidden = this.#human;
     $('#dream').hidden = !this.#roles.includes('voyante');
     for (const button of $$('[data-role]', this.#root)) {
       button.setAttribute('aria-pressed', String((this.#roles as string[]).includes(button.dataset.role!)));
@@ -188,8 +179,8 @@ export class SetupView {
     <button class="rule rule--mayor" id="mayor"><span>Maire</span><b></b></button>
     <label class="rule rule--tie"><span>Égalité sans maire</span>
       <select id="tie" required><option value="">À choisir</option><option value="runoff">Second tour</option><option value="none">Personne ne meurt</option></select></label>
-    <label class="rule rule--reveal"><span>Cartes des morts</span>
-      <select id="reveal"><option value="no">Secrètes</option><option value="yes">Révélées</option></select></label>
+    <label class="rule rule--where" id="where"><span>Nuit jouée sur</span>
+      <select id="phones"><option value="no">Tablette</option><option value="yes">Téléphones</option></select></label>
     <label class="rule rule--dream" id="dream"><span>Visions<span class="sr-only"> de la Voyante</span></span>
       <select id="sleepwalking"><option value="no">Secrètes</option><option value="yes">Rôle annoncé le matin</option></select></label>
   </div>

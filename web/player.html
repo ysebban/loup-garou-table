@@ -41,6 +41,9 @@
     <div class="prompt">
       <h1 id="p-title">Retour au village</h1>
       <p id="p-text">Connexion à la partie…</p>
+      <p id="p-count" class="prompt__count"></p>
+      <ul id="p-events" class="prompt__events" aria-label="Derniers événements"></ul>
+      <ul id="p-recap" class="prompt__recap" aria-label="Ce qui s’est passé"></ul>
     </div>
 
     <p id="slot" class="slot" hidden><strong id="slot-count"></strong> <span id="slot-total"></span></p>
@@ -53,35 +56,43 @@
     <button id="b-action" class="plate play__action" type="button" hidden></button>
   </section>
 
+  <!-- Appel de nuit, si elle se joue au téléphone -->
+  <section id="v-act" class="act" hidden></section>
+
+  <!-- La nuit, sur tous les téléphones : les rôles appelés, sans nom ni choix -->
+  <section id="v-night" class="night" hidden>
+    <h1>C’est la nuit, endors-toi…</h1>
+    <ol id="night-calls"></ol>
+  </section>
+
   <!-- Vote -->
   <section id="v-vote" class="vote" hidden>
     <h1>Qui éliminer&nbsp;?</h1>
-    <p class="lead">Choisis un nom puis confirme. Le dernier bulletin clôt le vote.</p>
+    <p class="lead"></p>
     <ul id="vote-list" class="ballots"></ul>
     <div class="vote__bar">
       <img src="./assets/ui/urne.webp" alt="" draggable="false">
       <p id="vote-status" role="status"></p>
-      <button id="vote-confirm" class="plate" disabled>Confirmer mon vote</button>
+      <button id="vote-confirm" class="plate" disabled></button>
       <button id="b-peek" class="btn" type="button">Ma carte</button>
     </div>
   </section>
 </main>
 
-<!-- Village, sceau, livret : tout ce qui se touche est sous le pouce -->
+<!-- Les autres, moi, l’histoire : tout ce qui se touche est sous le pouce -->
 <footer id="dock" class="dock" hidden>
   <button id="b-roster" class="btn" type="button" aria-haspopup="dialog"></button>
   <div id="seal" class="seal">
-    <button id="card" class="wax" type="button" aria-label="Maintiens appuyé pour lire ta carte">
+    <button id="card" class="wax" type="button" aria-label="Moi : lire ma carte et où j’en suis">
       <img src="./assets/ui/sceau.webp" alt="" draggable="false">
-      <img class="wax__broken" src="./assets/ui/sceau-brise.webp" alt="" draggable="false">
-      <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="wax__gauge" cx="50" cy="50" r="49" pathLength="1" transform="rotate(-90 50 50)"/></svg>
     </button>
-    <span id="card-hint">Maintiens pour lire</span>
+    <span id="card-hint">Moi</span>
   </div>
-  <button id="b-booklet" class="btn" type="button" aria-haspopup="dialog">Les rôles</button>
+  <button id="b-story" class="btn" type="button" aria-haspopup="dialog" hidden>L’histoire</button>
 </footer>
-<!-- Rempli uniquement pendant le maintien du doigt -->
+<!-- Remplie uniquement pendant la lecture -->
 <div id="card-face" class="face" aria-live="polite" hidden></div>
+<button id="card-close" class="plate face__close" type="button" hidden>Cacher</button>
 <div id="leaves" class="door door--leaves" aria-hidden="true"><i></i><i></i></div>
 
 <dialog id="roster" class="roster" aria-labelledby="roster-title">
@@ -91,6 +102,7 @@
       ×
     </button>
   </div>
+  <p id="roster-alive" class="roster__count"></p>
   <ul id="roster-list"></ul>
   <form id="f-name" class="spoken" novalidate hidden>
     <h3>Ton prénom dans la partie</h3>
@@ -102,16 +114,30 @@
     </div>
     <p id="name-status" role="status"></p>
   </form>
+  <h3 id="roster-left"></h3>
+  <ul id="roster-cards" class="cards"></ul>
+  <p id="roster-aside" class="roster__note" hidden>Deux cartes sont de côté à cause du Voleur. Elles sont comptées ici.</p>
+  <section id="roster-gone" hidden>
+    <h3>Les morts</h3>
+    <ul id="roster-dead"></ul>
+  </section>
 </dialog>
 
-<dialog id="booklet" class="roster booklet" aria-labelledby="booklet-title">
+<dialog id="story" class="roster" aria-labelledby="story-title">
   <div class="roster__head">
-    <h2 id="booklet-title">Les rôles</h2>
-    <button id="b-booklet-close" class="icon-btn" type="button" aria-label="Fermer le livret">
+    <h2 id="story-title">L’histoire</h2>
+    <button id="b-story-close" class="icon-btn" type="button" aria-label="Fermer l’histoire">
       ×
     </button>
   </div>
-  <div id="booklet-body"></div>
+  <ol id="story-list"></ol>
+</dialog>
+
+<dialog id="sheet" class="roster booklet" aria-label="Explication de la carte">
+  <div class="roster__head">
+    <button id="b-sheet-close" class="btn" type="button">Retour</button>
+  </div>
+  <div id="sheet-body"></div>
 </dialog>
 
 <p id="toast" class="toast" role="status" hidden></p>

@@ -29,7 +29,7 @@ it('salon : refuser un doublon, corriger le prénom et retrouver sa place après
   const next = await phone(join);
   await next.fill('#i-name', 'LINA');
   await next.click('#b-join');
-  await next.getByText('Prénom déjà pris.').first().waitFor();
+  await next.getByText(/Ce pseudo est déjà connecté/).first().waitFor();
   assert.equal(app.rooms.all()[0]!.players.all().length, 1);
   await next.fill('#i-name', 'Malo');
   await next.click('#b-join');

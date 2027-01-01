@@ -69,7 +69,7 @@ describe('Contrats', () => {
     const DISCRIMINANTS = ['t', 'phase', 'kind', 'stage'];
     const EXPECTED: Record<string, readonly string[]> = {
       TabletTable: [...DAY_PHASES, 'NIGHT', ...STAGES, ...NIGHT_CHOICES],
-      Personal: [...DAY_PHASES, 'NIGHT', 'ready', 'vote', 'hunter'],
+      Personal: [...DAY_PHASES, 'NIGHT', ...STAGES, ...NIGHT_CHOICES, 'ready', 'vote', 'hunter'],
       NightInput: ['spoken', 'wake', 'hide', ...NIGHT_CHOICES],
       Act: ['ready', 'pass', 'vote', 'hunter'],
     };
@@ -94,13 +94,6 @@ describe('Contrats', () => {
     }
   });
 
-  it('une carte révélée est refusée si la table garde les morts secrets', () => {
-    const { check } = validator(channels.TabletChannel);
-    const revealing = samples.TabletTable.samples.find((s) => 'revealed' in s && s.revealed.length)!;
-    assert.ok(check(revealing));
-    assert.ok(!check({ ...revealing, reveal: false }));
-  });
-
   it('les chemins d’erreur ne contiennent jamais la valeur', () => {
     const [tablet] = samples.TabletTable.samples;
     const paths = validator(channels.TabletChannel).paths({ ...tablet, role: 'loup-garou' });
@@ -109,7 +102,7 @@ describe('Contrats', () => {
   });
 
 
-  it('une vue de tablette ou un panneau nocturne ne passe pas sur le canal des joueurs', () => {
+  it('une vue de tablette ou un rôle la nuit ne passe pas sur le canal des joueurs', () => {
     const { check } = validator(channels.PlayerChannel);
     for (const table of samples.TabletTable.samples) assert.ok(!check(table));
     assert.ok(!check({ t: 'personal', table: { phase: 'NIGHT', night: 1, turn: 8 }, role: 'voyante' }));

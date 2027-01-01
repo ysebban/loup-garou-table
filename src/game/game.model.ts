@@ -9,13 +9,15 @@ export const DAY_PHASES = ['LOBBY', 'CARDS', 'BOND', 'REPORT', 'HUNTER', 'DEBATE
 export const NIGHT_CHOICES = ['cupidon', 'voyante', 'salvateur', 'loups', 'sorciere', 'renard', 'chien-loup', 'enfant-sauvage', 'voleur', 'loup-blanc'] as const;
 /** Déroulé complet de la nuit. À `bond`, tout le village ouvre les yeux et chacun regarde sa propre carte. */
 export const NIGHT_ORDER = ['voleur', 'chien-loup', 'cupidon', 'voyante', 'renard', 'bond', 'enfant-sauvage', 'salvateur', 'loups', 'loup-blanc', 'sorciere'] as const;
+/** Ce que les téléphones savent d'un appel. Ni nom, ni choix : ceux qui dorment suivent seulement la nuit. */
+export const CALL_STATUSES = ['waiting', 'called', 'answered', 'silent'] as const;
 export const STAGES = ['rest', 'calling', 'waiting', 'acting', 'vision', 'covered'] as const;
 export const WINNERS = ['village', 'loups', 'amoureux', 'draw', 'ange', 'loup-blanc'] as const;
 /** Camp choisi par le Chien-loup. */
 export const CAMPS = ['village', 'loups'] as const;
 export const TIE_RULES = ['runoff', 'none'] as const;
 /** Étape qu'ouvre le bouton de la tablette, le jour. `continue` : la suite n'est pas encore annoncée. */
-export const NEXT_STEPS = ['election', 'debate', 'verdict', 'runoff', 'close', 'night', 'continue'] as const;
+export const NEXT_STEPS = ['deal', 'election', 'debate', 'verdict', 'runoff', 'close', 'night', 'continue'] as const;
 export const LIMITS = { minPlayers: 3, maxPlayers: 30 } as const;
 
 export type SpecialRole = (typeof SPECIAL_ROLES)[number];
@@ -46,6 +48,7 @@ export const REPORT_TITLES = {
   tie: 'Égalité', blank: 'Aucune voix', mayorBlank: 'Le maire s’abstient',
 } as const;
 export type ReportTitle = (typeof REPORT_TITLES)[keyof typeof REPORT_TITLES];
+export type CallStatus = (typeof CALL_STATUSES)[number];
 export type Stage = (typeof STAGES)[number];
 export type Winner = (typeof WINNERS)[number];
 export type TieRule = (typeof TIE_RULES)[number];
@@ -61,9 +64,10 @@ export interface GameConfig {
   readonly villagers: number;
   readonly specials: readonly SpecialRole[];
   readonly tie: TieRule;
-  readonly reveal: boolean;
   /** Le matin, le rôle vu par la Voyante est annoncé, sans dire de qui. */
   readonly sleepwalking: boolean;
+  /** La nuit se joue sur le téléphone de chaque personne appelée, et la meute vote. */
+  readonly phones: boolean;
 }
 
 /** Ce que la tablette montre un instant à la personne appelée : une carte, ou la réponse du flair. */
@@ -74,6 +78,10 @@ export interface NightState {
   step: NightStep;
   stage: Stage;
   queue: NightStep[];
+  /** Quelqu'un a répondu à l'appel en cours. Passer son tour est une réponse. */
+  answered: boolean;
+  /** Appels terminés cette nuit. */
+  done: { readonly kind: NightChoice; readonly answered: boolean }[];
   vision: Vision | null;
 }
 
@@ -82,6 +90,22 @@ export interface NightEffects {
   bite: string | null;
   healed: boolean;
   killed: string[];
+  deeds: Deed[];
+}
+
+/** Ce qu'un rôle a fait cette nuit : sans nom pour le matin, ou rien s'il ne doit pas l'apprendre, et avec les noms pour la fin. */
+export interface Deed {
+  readonly told: string | null;
+  readonly named: string;
+}
+
+/** Un moment de la partie, tel que l'histoire le garde. */
+export interface Episode {
+  readonly text: string;
+  /** Ce que tout le monde peut lire aussitôt : les bulletins d'un scrutin clos, ou ce que les rôles ont fait, sans nom. */
+  readonly details: readonly string[];
+  /** La même chose avec les noms. Ces phrases ne quittent le serveur qu'une fois la partie finie. */
+  readonly named?: readonly string[];
 }
 
 export interface GameState {
@@ -109,5 +133,5 @@ export interface GameState {
   hunter: string | null;
   afterDeaths: 'DEBATE' | 'NIGHT';
   winner: Winner | null;
-  history: string[];
+  history: Episode[];
 }

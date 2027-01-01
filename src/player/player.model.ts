@@ -2,7 +2,8 @@ import type { Role } from '../game/game.model.ts';
 
 export interface Player {
   readonly id: string;
-  readonly token: string;
+  /** Ouvre la place. Renouvelé quand elle change de main. */
+  token: string;
   readonly name: string;
   /** Le prénom tel qu'Estelle le lit. Corrigé par son propriétaire s'il est mal prononcé. */
   spoken: string;

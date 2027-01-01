@@ -5,8 +5,9 @@ import { chaosBank } from './chaos-bank.ts';
 
 const root = (path: string) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 
+/** Adresses relatives : le mode test sert les mêmes fichiers sous /admin/. */
 const EDITIONS: Record<string, { base: string; pages: string[] }> = {
-  table: { base: '/', pages: ['table.html', 'player.html'] },
+  table: { base: './', pages: ['table.html', 'player.html'] },
 };
 
 /** Aucun schéma n'utilise `format`. Ses expressions régulières empêcheraient les anciens Safari de lire la page. */

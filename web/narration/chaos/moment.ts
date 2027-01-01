@@ -87,7 +87,7 @@ export class Watch {
           add(dead === 1, 'annonce:un_mort');
           add(dead !== null && dead > 1, 'annonce:plusieurs_morts');
           const puppet = newly('muted');
-          const dream = DREAMS.some((text) => table.history.includes(`${REPORT_TITLES.dawn} ${table.night} · ${text}`));
+          const dream = DREAMS.some((text) => table.history.some((past) => past.text === `${REPORT_TITLES.dawn} ${table.night} · ${text}`));
           flags.add(puppet ? 'annonce:marionnette' : 'sans_marionnette');
           flags.add(dream ? 'annonce:songe' : 'sans_songe');
           if (!same) this.#dawn = new Set(flags);

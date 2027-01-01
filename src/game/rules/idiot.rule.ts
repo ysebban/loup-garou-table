@@ -12,6 +12,7 @@ export const idiot: RuleModule = {
         pardoned = id;
         return { line: 'idiot', text: `${name} est l’Idiot du village. Le village l’épargne, mais lui retire son droit de vote.` };
       },
+      notes: ({ id, role }) => (role !== 'idiot' ? [] : [id === pardoned ? 'Le village t’a déjà épargné. Tu ne votes plus.' : 'Le village peut encore t’épargner une fois.']),
       disenfranchises: ({ id }) => id === pardoned,
     };
   },

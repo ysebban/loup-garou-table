@@ -16,6 +16,7 @@ export const marionnettiste: RuleModule = {
         return true;
       },
       unsettles: (alive) => !broken && alive.some(plays('marionnettiste')),
+      notes: ({ id, role }) => (role !== 'marionnettiste' ? [] : [id === broken ? 'Ta marionnette est brisée. Tu ne parles plus.' : 'Ta marionnette est intacte.']),
       mutes: ({ id }) => id === broken,
       morning() {
         const player = game.playerOf(broken);

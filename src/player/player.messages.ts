@@ -1,6 +1,6 @@
 import { Clip } from '../narration/narration.messages.ts';
 import { type Static, Type, nullable, strict, text } from '../shared/schema.ts';
-import { PlayerId, PlayerName, RoomCode, Token, Version } from '../shared/protocol.ts';
+import { ClaimNumber, PlayerId, PlayerName, RoomCode, Token, Version } from '../shared/protocol.ts';
 
 export const SPOKEN_LENGTH = 30;
 
@@ -17,6 +17,9 @@ export const Joined = strict({
   t: Type.Literal('joined'), code: RoomCode, id: PlayerId, token: Token, name: PlayerName,
 });
 export type Joined = Static<typeof Joined>;
+
+/** Place tenue par ce pseudo : la tablette doit d'abord accepter ce navigateur. */
+export const Claiming = strict({ t: Type.Literal('claiming'), claim: ClaimNumber });
 
 /** Autre écriture de son prénom, pour la voix seulement. */
 export const Say = strict({ t: Type.Literal('say'), spoken: text(SPOKEN_LENGTH, 1) });

@@ -15,6 +15,7 @@
     <div id="status" role="status">Connexion…</div>
     <button id="mix" class="quiet" aria-label="Régler le narrateur" hidden>♪ Audio</button>
     <button id="sound" class="quiet"></button>
+    <a id="have-code" class="quiet" href="./join">J’ai un code</a>
     <button id="leave" class="quiet" hidden>Accueil</button>
   </div>
 </header>
@@ -29,18 +30,20 @@
     </div>
   </form>
 </dialog>
+<aside id="claims" role="alert" hidden></aside>
 <main id="stage"></main>
 <div role="status" id="toast" hidden></div>
+<dialog id="ask"></dialog>
 <dialog id="guide"><form method="dialog"><button class="quiet" aria-label="Fermer">×</button></form>
 <h2>Autour de la table</h2>
 <ol>
 <li>Comptez les joueurs. Le MJ humain reste hors jeu et pilote la tablette. Chacun rejoint la partie avec son téléphone.</li>
-<li>Gardez le doigt sur le sceau de votre téléphone pour découvrir votre carte. Le bouton « Les rôles » explique chaque personnage. Confirmez chacun votre lecture pour lancer la nuit.</li>
-<li>La nuit, téléphones verrouillés ou face cachée. En mode automatique, seul le rôle appelé se lève et touche la tablette sous 30 secondes. Avec un MJ humain, indiquez-lui votre choix en silence. Les loups se concertent en silence, un seul confirme.</li>
-<li>Avec Cupidon, tout le village ouvre les yeux un instant la première nuit. Chacun regarde sa carte, qui donne le nom de son amour s’il en a un.</li>
+<li>Quand tout le monde est là, touchez « Distribuer les cartes ». Sur son téléphone, chacun touche le sceau pour lire sa carte, puis « Cacher ». Plus tard, le même sceau « Moi » dit où en est son pouvoir. « Les autres » montre les cartes encore en jeu et explique chacune. La partie commence quand tout le monde a confirmé sa lecture.</li>
+<li>La nuit, téléphones verrouillés ou face cachée. Ceux qui les regardent voient quels rôles ont répondu, sans nom ni choix. En mode automatique, seul le rôle appelé se lève et touche la tablette sous 30 secondes. Avec un MJ humain, indiquez-lui votre choix en silence. Les loups se concertent en silence, un seul confirme. Si vous jouez la nuit sur les téléphones, chacun répond sur le sien et chaque loup vote en voyant les choix des autres.</li>
+<li>Cupidon, le Voleur, le Chien-loup et l’Enfant sauvage choisissent une seule fois. Sans réponse, la tablette les rappelle la nuit suivante. Un Voleur absent qui doit prendre un loup le prend d’office, et le Voleur reste appelé pour garder le secret. Avec Cupidon, tout le village ouvre les yeux un instant la première nuit. Chacun regarde sa carte, qui donne le nom de son amour s’il en a un.</li>
 <li>Si la mairie est activée et vacante, élisez un maire au réveil. Une égalité électorale entraîne un second tour, puis la mairie reste vacante pour la journée si nécessaire. Le maire départage les votes d’élimination sur son téléphone.</li>
-<li>Au réveil, débattez ensemble. Chacun vote depuis son téléphone. Le jour n’a pas de chrono : le bouton de la tablette passe à l’étape suivante. Le dernier bulletin clôt le scrutin, ou le bouton s’il manque quelqu’un. On peut aussi passer. Les absents s’abstiennent.</li>
-<li>Gardez cet onglet ouvert sur la tablette. Si une connexion se coupe, revenez avec le même navigateur.</li>
+<li>Au réveil, débattez ensemble. Chacun peut toucher « Prêt à voter » sur son téléphone : la tablette compte, puis ouvre le vote quand vous le décidez. Chacun vote depuis son téléphone. Le jour n’a pas de chrono : le bouton de la tablette passe à l’étape suivante. Le dernier bulletin clôt le scrutin, ou le bouton s’il manque quelqu’un. On peut aussi passer. Les absents s’abstiennent.</li>
+<li>Gardez cet onglet ouvert sur la tablette. Sur un téléphone, verrouiller l’écran ou changer d’application ne fait pas quitter la partie. Pour revenir depuis un autre navigateur, fermez l’ancienne page, scannez le code ou touchez « J’ai un code » sur l’accueil, entrez le même pseudo, puis touchez « Accepter » sur la tablette.</li>
 </ol></dialog>
 </body>
 </html>

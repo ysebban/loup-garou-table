@@ -29,12 +29,13 @@ it('Renard : trois personnes au plus, réponse masquable, passage ; la rouille d
 
   await call('renard');
   await page.click('#wake');
-  await page.getByText('Passer', { exact: true }).waitFor();
+  await page.getByText('Ne flairer personne', { exact: true }).waitFor();
   await tap(4);
   assert.equal(await page.isDisabled('#night-confirm'), true, 'une seule personne ne suffit pas');
+  assert.equal(await page.textContent('#night-confirm'), 'Encore 2 noms');
   for (const i of [5, 6, 0]) await tap(i);
   assert.equal(await pressed(), 3, 'la quatrième remplace la première');
-  await page.getByText(/· 3 \/ 3/).waitFor();
+  await page.getByText(/^Flairer .+, .+ et .+/).waitFor();
   await shot(page, 'renard-choix');
   await page.click('#night-confirm');
   await page.getByText('Au moins un loup se cache dans ce groupe.').waitFor();

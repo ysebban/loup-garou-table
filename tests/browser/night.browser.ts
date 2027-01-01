@@ -39,6 +39,7 @@ async function night(t: TestContext) {
     await phone.ok({ t: 'join', ...V, code, name: `Nom${i}` }, 'joined');
     phones.push(phone);
   }
+  await table.click('#advance');
   await readyAll(phones);
   const [room] = session.app.rooms.all();
   const { game, players } = room!;
@@ -46,7 +47,7 @@ async function night(t: TestContext) {
   const called = async (title: string) => {
     await table.getByText(title, { exact: true }).waitFor();
     await table.click('#wake');
-    await table.waitForSelector('#night-confirm');
+    await table.waitForSelector('#night-confirm, #life');
   };
   const choose = (name: string) => table.locator('[data-target]').filter({ hasText: name }).click();
   const villagers = players.all().filter((p) => p.role === 'villageois');
@@ -84,15 +85,19 @@ it('son coupé, Salvateur, potion de vie ; la saisie s’efface quand l’écran
   expire();
 
   await called('La Sorcière');
-  await table.getByText(`Victime de la meute · ${victim.name}`).waitFor();
+  await table.getByText(`La meute a attaqué ${victim.name}.`).waitFor();
+  assert.equal(await table.locator('[data-target]').count(), 0, 'une seule question à la fois');
+  await table.click('#let');
+  await table.click('#back-life');
   await table.click('#life');
-  await table.getByText(`Sauver ${victim.name}`).waitFor();
+  await table.getByText(`Tu veux sauver ${victim.name}. Valide avec le bouton rouge.`).waitFor();
   // L'horloge de la page dépasse le délai alors que le serveur n'a encore rien envoyé.
   await table.evaluate(() => { const real = Date.now; Object.assign(window, { real }); Date.now = () => real() + 40_000; });
   await table.waitForFunction(() => document.querySelector('#stage')!.innerHTML === '');
   await table.evaluate(() => { Date.now = (window as unknown as { real: () => number }).real; });
   await hide(table, true);
   await hide(table, false);
+  await table.getByText(`Sauver ${victim.name}, n’empoisonner personne`).waitFor();
   await table.click('#night-confirm');
   await table.getByText(/Écran masqué/).waitFor();
   expire();

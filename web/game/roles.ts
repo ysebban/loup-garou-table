@@ -26,16 +26,16 @@ const CARDS: Record<Role, string> = {
 
 export const ROLE_IDS = Object.keys(ROLE_CATALOG) as Role[];
 
-/** Ce que la partie a changé pour cette personne depuis la distribution. */
-export interface CardChange { readonly muted?: boolean; readonly turned?: boolean; readonly night?: number; readonly bonding?: boolean }
+/** Ce que la partie a changé pour cette personne depuis la distribution. `pending` : son premier but tient encore. */
+export interface CardChange { readonly muted?: boolean; readonly turned?: boolean; readonly night?: number; readonly pending?: boolean }
 
-/** Cartes dont l'effet est passé. La première nuit de l'Ange dure jusqu'au matin. */
+/** Cartes dont l'effet est passé. */
 const SETTLED: Partial<Record<Role, RoleText>> = { 'chien-loup': TAMED, voleur: HONEST, ange: GROUNDED };
 
 /** Carte telle que les écrans la montrent : textes et illustration. Sans changement, c'est celle du livret. */
-export const roleCard = (role: Role, { muted, turned, night, bonding }: CardChange = {}) => {
+export const roleCard = (role: Role, { muted, turned, night, pending }: CardChange = {}) => {
   if (muted && role === 'marionnettiste') return { ...BROKEN_PUPPET, image: brokenPuppet };
-  const text = turned ? TURNED[role] : night && !(bonding && role === 'ange') ? SETTLED[role] : null;
+  const text = turned ? TURNED[role] : night && !pending ? SETTLED[role] : null;
   return { ...(text ?? ROLE_CATALOG[role]), image: CARDS[role] };
 };
 

@@ -40,6 +40,15 @@ export class NameView {
     this.#draw('Pas cette fois. Réessaie.');
   }
 
+  /** Le téléphone n'a plus de place : il oublie le prénom appris. */
+  reset(): void {
+    this.#take?.sound.pause();
+    this.#take = null;
+    this.#waiting = false;
+    $<HTMLInputElement>('#i-spoken').value = '';
+    this.#draw('');
+  }
+
   /** Dans le geste : iOS ne lit un son qu'à cet instant. */
   #play(): void {
     const sound = this.#take?.sound;

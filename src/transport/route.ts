@@ -40,7 +40,8 @@ function bound(connection: Connection): Room {
 export const openingRoute = <S extends TSchema>(
   type: string, schema: S, handle: (message: Static<S>, connection: Connection) => Result,
 ) => route(type, true, schema, (message, connection) => {
-  check(!connection.room, 'ALREADY_BOUND', 'Connexion déjà liée.');
+  // Un téléphone qui attend sa place peut seulement la redemander.
+  check(!connection.room && (!connection.waiting || type === 'join'), 'ALREADY_BOUND', 'Connexion déjà liée.');
   return handle(message, connection);
 });
 
@@ -51,6 +52,16 @@ export const tabletRoute = <S extends TSchema>(
   const room = bound(connection);
   check(room.tablet === connection.id, 'NOT_DISPLAY', 'Action réservée à la tablette.');
   return handle(message, room, connection);
+});
+
+/** Saisie de nuit : la tablette, ou les téléphones si la table a choisi d'y jouer. */
+export const nightRoute = <S extends TSchema>(
+  type: string, schema: S, handle: (message: Static<S>, room: Room, player?: Player) => Result,
+) => route(type, false, schema, (message, connection) => {
+  const room = bound(connection);
+  const player = room.players.byConnection(connection.id);
+  check(player ? room.game.config.phones : room.tablet === connection.id, 'NOT_DISPLAY', 'Action réservée à la tablette.');
+  return handle(message, room, player);
 });
 
 /** Commande réservée au téléphone d'un joueur assis. */

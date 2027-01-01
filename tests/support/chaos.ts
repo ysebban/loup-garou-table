@@ -100,7 +100,7 @@ const table = {
   t: 'table' as const, code: 'ABCD', expected: 5, turn: 1, night: 0, title: '', text: '', paused: false, seconds: null,
   players: ['Ana', 'Bob', 'Cléo', 'Dan', 'Eve'].map((name, i) => ({ id: String(i), name, alive: true, online: true, muted: false, voteless: false })),
   history: [], human: false, electMayor: false, mayor: null, ballot: 'verdict' as const, tie: 'none' as const,
-  sleepwalking: false, next: null, reveal: false as const, revealed: [],
+  sleepwalking: false, next: null, revealed: [],
 };
 /** Vue publique de table. Lire la saisie de nuit ou le texte de l'étape fait échouer le test. */
 export const view = (changes: Partial<TabletTable> & { phase: TabletTable['phase'] }): Seen => sealed({ ...table, ...changes } as TabletTable);

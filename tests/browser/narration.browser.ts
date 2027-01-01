@@ -55,6 +55,7 @@ it('voix commune : test dans le salon, enchaînement, prise manquante, reprise d
 
     const phones = await Promise.all(Array.from({ length: 8 }, () => Client.open(port, 'player')));
     phones.forEach((phone, i) => phone.send({ t: 'join', ...V, code, name: `Joueur${i}` }));
+    await page.click('#advance');
     for (const phone of phones) {
       const { table } = await phone.wait((m) => m.table?.phase === 'CARDS' && !m.table.paused);
       phone.send({ t: 'act', turn: table.turn, kind: 'ready' });

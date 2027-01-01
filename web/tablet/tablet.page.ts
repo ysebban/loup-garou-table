@@ -1,5 +1,5 @@
 import type { TabletTable } from '../../src/game/game.messages.ts';
-import type { GameSetup } from '../../src/room/room.messages.ts';
+import type { Claims, Display, GameSetup } from '../../src/room/room.messages.ts';
 import type { Static } from '../../src/shared/schema.ts';
 import type { ErrorMessage } from '../../src/transport/transport.messages.ts';
 import type { Narration } from '../../src/narration/narration.messages.ts';
@@ -14,20 +14,22 @@ import { preloadCards } from '../game/roles.ts';
 import { bell, isMuted, playAmbience, setMuted, stopAmbience, unlock } from '../narration/ambience.ts';
 import { Chaos, LEVELS, chaosLevel, setChaosLevel } from '../narration/chaos.ts';
 import { Narrator } from '../narration/narrator.ts';
+import { LobbyView } from '../room/lobby.view.ts';
 import { type SetupTexts, SetupView } from '../room/setup.view.ts';
 import type { Contract } from '../shared/contract.ts';
+import { stayAwake } from '../shared/awake.ts';
 import { $, $$, toast } from '../shared/dom.ts';
-import { type Html, draw, html } from '../shared/html.ts';
+import { draw, html } from '../shared/html.ts';
 import { Link } from '../shared/link.ts';
 import { storage } from '../shared/storage.ts';
 import { icon } from './icons.ts';
 
 type Command = Static<(typeof fromTablet)[keyof typeof fromTablet]>;
-interface Room { t: 'display'; code: string; tabletKey: string }
+type Room = Display;
 /** Messages communs à toutes les tablettes. */
-type Common = { t: 'pong' } | ErrorMessage | Narration;
+type Common = { t: 'pong' } | ErrorMessage | Narration | Claims;
 
-/** Ce qui distingue une tablette d'une autre : adresses, contrat reçu et écran de salon. */
+/** Ce qui distingue une tablette d'une autre : adresses et contrat reçu. */
 export interface TabletEdition<R extends Room, T extends { t: string }, Extra extends object> {
   /** Adresse de la page une fois la table ouverte. */
   readonly route: string;
@@ -44,7 +46,6 @@ export interface TabletEdition<R extends Room, T extends { t: string }, Extra ex
   readonly fresh: () => boolean;
   /** Table contenue dans un message propre à l'édition. */
   table(message: T, send: (command: Extra) => boolean): TabletTable;
-  lobby(table: TabletTable, room: R): Html;
   opened(): void;
   left(): void;
 }
@@ -120,7 +121,8 @@ export function startTablet<R extends Room, T extends { t: string }, Extra exten
     button.disabled = true;
     setTimeout(() => { button.disabled = false; }, wait);
   }
-  const night = new NightView(send, advance);
+  const lobby = new LobbyView(root, send);
+  const night = new NightView(send, () => { if (table) advance(table); });
   const setup = new SetupView(root, edition.texts, (config) => {
     unlock();
     const command = edition.opening(config);
@@ -134,7 +136,9 @@ export function startTablet<R extends Room, T extends { t: string }, Extra exten
 
   function forgetTable(): void {
     edition.left();
+    showClaims([]);
     night.reset();
+    lobby.close();
     narrator.stop();
     chaos.leave();
     stopAmbience();
@@ -147,6 +151,7 @@ export function startTablet<R extends Room, T extends { t: string }, Extra exten
     store.remove(edition.storageKey);
     history.replaceState(null, '', edition.home);
     $('#leave').hidden = true;
+    $('#have-code').hidden = false;
     document.body.classList.remove('in-night', 'in-village');
     showSetup();
   }
@@ -174,6 +179,7 @@ export function startTablet<R extends Room, T extends { t: string }, Extra exten
     switch (message.t) {
       case 'pong': return;
       case 'narration': return narrate(message as Narration);
+      case 'claims': return showClaims((message as Claims).seats);
       case 'error': return refused(message as ErrorMessage);
       case 'display':
         resuming = false;
@@ -187,10 +193,24 @@ export function startTablet<R extends Room, T extends { t: string }, Extra exten
     }
   }
 
+  /** Un téléphone demande une place déjà prise. Visible à toutes les étapes, même la nuit. */
+  function showClaims(seats: Claims['seats']): void {
+    const bar = $('#claims');
+    bar.hidden = !seats.length;
+    draw(bar, html`${seats.map(({ name, claim }, i) => html`<p><span><b>${name}</b> revient sur un autre téléphone, demande n° ${claim}.</span>
+      <button class="quiet" data-admit="${i}">Accepter</button><button class="quiet" data-refuse="${i}">Refuser</button></p>`)}`);
+    for (const button of $$('button', bar)) {
+      const { admit, refuse } = button.dataset;
+      const { id, claim } = seats[Number(admit ?? refuse)]!;
+      button.onclick = () => send({ t: 'admit', id, claim, accept: admit !== undefined });
+    }
+  }
+
   function refused({ code, message }: ErrorMessage): void {
     const badLink = resuming && code === 'BAD_MESSAGE';
     resuming = false;
     setup.settle();
+    lobby.refused();
     if (REFUSED.includes(code) || badLink) showHome();
     else if (table?.phase === 'NIGHT') {
       night.reset();
@@ -251,6 +271,7 @@ export function startTablet<R extends Room, T extends { t: string }, Extra exten
       $('#toast').hidden = true;
     }
     $('#leave').hidden = false;
+    $('#have-code').hidden = true;
     scenery(next);
     const dark = next.phase === 'NIGHT' || next.phase === 'BOND';
     document.body.classList.toggle('in-night', dark);
@@ -260,7 +281,14 @@ export function startTablet<R extends Room, T extends { t: string }, Extra exten
       else night.draw(root, next);
     } else {
       night.reset();
-      draw(root, next.phase === 'LOBBY' ? edition.lobby(next, room) : day(next));
+      if (next.phase === 'LOBBY') lobby.draw(next, room);
+      else {
+        lobby.close();
+        // Un bulletin reçu redessine l'écran : celui qui lit l'histoire garde sa ligne.
+        const lists = ['.recap', '.chronicle ol'].map((list) => [list, changed ? 0 : root.querySelector(list)?.scrollTop ?? 0] as const);
+        draw(root, day(next));
+        for (const [list, top] of lists) root.querySelector(list)?.scrollTo(0, top);
+      }
       const again = root.querySelector<HTMLElement>('#again');
       const voice = root.querySelector<HTMLElement>('#test-voice, #repeat');
       const nextButton = root.querySelector<HTMLElement>('#advance');
@@ -334,6 +362,7 @@ export function startTablet<R extends Room, T extends { t: string }, Extra exten
   });
   setInterval(countdown, 250);
 
+  stayAwake();
   soundLabel();
   // Décors et cartes arrivent d'avance : aucun chargement ne trahit ensuite un appel ou une carte.
   preloadDecor();

@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { Game } from '../game/game.core.ts';
 import { configure } from '../game/game.setup.ts';
-import { connect, disconnect, reclaimSeat, takeSeat } from '../player/player.core.ts';
+import { cleanName, connect, disconnect, reclaimSeat, takeSeat } from '../player/player.core.ts';
 import type { Player } from '../player/player.model.ts';
 import type { Join } from '../player/player.messages.ts';
 import { PlayerRepository } from '../player/player.repository.ts';
@@ -27,7 +27,7 @@ export function openRoom({ rooms, now, random, pace }: RoomDeps, setup: GameSetu
   while (rooms.has(code)) code = roomCode();
   const players = new PlayerRepository();
   const room: Room = {
-    code, players, tabletKey: randomId(24), tablet: null, emptySince: now(),
+    code, players, tabletKey: randomId(24), tablet: null, claims: new Map(), lastClaim: 100 + Math.floor(Math.random() * 800), emptySince: now(),
     game: new Game({ config, players, now, random, pace }),
   };
   rooms.add(room);
@@ -57,32 +57,64 @@ export function joinRoom(room: Room, connection: number, request: Join): { playe
   let player: Player;
   if ('token' in request) player = reclaimSeat(players, request.token);
   else {
-    check(game.state.phase === 'LOBBY', 'STARTED', 'La partie est déjà lancée.');
+    const taken = players.byName(cleanName(request.name));
+    check(!taken, 'NAME_TAKEN', 'Ce pseudo est déjà connecté. Si c’est toi, ferme l’autre page et réessaie dans une minute.');
+    check(game.state.phase === 'LOBBY', 'STARTED', 'La partie est déjà lancée. Pour reprendre ta place, entre ton pseudo de départ.');
     player = takeSeat(players, request.name, game.config.expected);
   }
   const replaced = connect(player, connection);
   room.emptySince = null;
   game.syncPause();
-  game.dealWhenComplete();
   return { player, replaced };
 }
 
-/** Une connexion se ferme. La place et la table restent disponibles pour une reprise. */
-export function leaveRoom(room: Room, connection: number): void {
+/** Libère une place du salon, et rend la connexion qui l'occupait. */
+export function removePlayer({ players, game }: Room, player: Player): number | null {
+  check(game.state.phase === 'LOBBY', 'STARTED', 'Les cartes sont déjà distribuées.');
+  players.remove(player.id);
+  const { connection } = player;
+  // Une voix encore en préparation ne doit plus rien envoyer à ce téléphone.
+  player.connection = null;
+  return connection;
+}
+
+/** Place tenue par ce pseudo, si son téléphone n'est plus connecté : un autre navigateur peut la demander. */
+export function vacantSeat({ players }: Room, name: string): Player | undefined {
+  const player = players.byName(cleanName(name));
+  return player?.connection === null ? player : undefined;
+}
+
+/** Enregistre la demande d'une place et rend son numéro. */
+export function claimSeat(room: Room, player: Player, phone: number): number {
+  const number = ++room.lastClaim;
+  room.claims.set(player.id, { phone, number });
+  return number;
+}
+
+/** La place passe au navigateur qui l'a demandée. L'ancien ne pourra plus la reprendre. */
+export function transferSeat(room: Room, connection: number, player: Player): void {
+  player.token = randomId(24);
+  connect(player, connection);
+  room.emptySince = null;
+  room.game.syncPause();
+}
+
+/** Une connexion se ferme. La place et la table restent disponibles pour une reprise. `closed` : la page a été fermée. */
+export function leaveRoom(room: Room, connection: number, closed = false): void {
   if (room.tablet === connection) {
     room.tablet = null;
     room.game.setTabletPresent(false);
   }
   const player = room.players.byConnection(connection);
-  if (player) disconnect(player);
+  if (player) disconnect(player, closed);
   room.game.syncPause();
   const occupied = room.tablet !== null || room.players.all().some((p) => p.connection !== null);
   if (!occupied) room.emptySince ??= room.game.now();
 }
 
-/** Supprime les tables sans aucune connexion depuis `ttl` millisecondes. */
-export function sweepRooms(rooms: RoomRepository, now: number, ttl: number): void {
-  for (const room of rooms.all()) {
-    if (room.emptySince !== null && now - room.emptySince >= ttl) rooms.remove(room);
-  }
+/** Supprime et rend les tables sans aucune connexion depuis `ttl` millisecondes. */
+export function sweepRooms(rooms: RoomRepository, now: number, ttl: number): Room[] {
+  const stale = rooms.all().filter(({ emptySince }) => emptySince !== null && now - emptySince >= ttl);
+  for (const room of stale) rooms.remove(room);
+  return stale;
 }

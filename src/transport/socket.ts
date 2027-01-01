@@ -1,12 +1,16 @@
 import type { Server } from 'node:http';
 import { WebSocketServer } from 'ws';
 import { leaveRoom } from '../room/room.core.ts';
+import { withdrawClaim } from '../player/player.routes.ts';
 import { Connection, type Log } from './connection.ts';
 import type { ConnectionRepository } from './connection.repository.ts';
 import type { Publisher } from './publisher.ts';
+import { PAGE_CLOSED } from '../shared/protocol.ts';
 
 const MAX_MESSAGE_BYTES = 4096;
 const MAX_MESSAGES_PER_SECOND = 40;
+/** Page fermée : annoncée par le navigateur (1001), ou par la page elle-même. */
+const CLOSED: readonly number[] = [1001, PAGE_CLOSED];
 
 export interface SocketDeps {
   server: Server;
@@ -46,12 +50,16 @@ export function openSockets({ server, connections, publisher, receive, origin, l
       if (++messages > MAX_MESSAGES_PER_SECOND || connection.saturated) return connection.terminate();
       void receive(raw.toString(), connection);
     });
-    socket.on('close', () => {
+    socket.on('close', (code) => {
       const { room } = connection;
       connections.remove(connection);
+      withdrawClaim(connections, connection);
       if (!room) return;
+      // Sans nom ni code de table : sert à comprendre les coupures.
+      log('coupure', room.tablet === connection.id ? 'tablette' : 'téléphone', connection.responsive ? code : 'sans réponse',
+        `après ${Math.round((Date.now() - connection.since) / 1000)} s`);
       try {
-        leaveRoom(room, connection.id);
+        leaveRoom(room, connection.id, CLOSED.includes(code));
         publisher.publish(room, 'all');
       } catch (error) { log('ERREUR', error); }
     });

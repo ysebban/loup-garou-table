@@ -1,10 +1,11 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { type EditionFactory, tableEdition } from './edition.ts';
-import { advanceRoute, nightInputRoute } from './game/game.routes.ts';
+import { advanceRoute, composeRoute, nightInputRoute } from './game/game.routes.ts';
 import { NameRepository, type Speak } from './narration/names.repository.ts';
 import { NarrationRepository } from './narration/narration.repository.ts';
 import { narrateRoute } from './narration/narration.routes.ts';
+import { dropClaims } from './player/player.routes.ts';
 import { sweepRooms } from './room/room.core.ts';
 import { baseUrl } from './room/room.link.ts';
 import { RoomRepository } from './room/room.repository.ts';
@@ -59,7 +60,7 @@ export function createApp(options: AppOptions) {
   });
   const publisher = new Publisher(connections, edition.showTable);
   const deps = { ...context, welcome: edition.welcome };
-  const routes = [...edition.routes(deps), watchRoute(deps), advanceRoute, nightInputRoute, narrateRoute(narration, names)];
+  const routes = [...edition.routes(deps), watchRoute(deps), composeRoute, advanceRoute, nightInputRoute, narrateRoute(narration, names)];
 
   const server = createServer(httpHandler({
     headers, files: StaticRepository.load(options.pagesDir), pages: edition.pages,
@@ -74,9 +75,12 @@ export function createApp(options: AppOptions) {
   const clock = setInterval(() => {
     for (const room of rooms.all()) {
       // Une table en défaut n'arrête pas les autres.
-      try { publisher.publish(room, room.game.tick()); } catch (error) { log('ERREUR', error); }
+      try {
+        publisher.publish(room, room.game.tick());
+        publisher.publish(room, edition.tick?.(room) ?? null);
+      } catch (error) { log('ERREUR', error); }
     }
-    sweepRooms(rooms, now(), options.emptyRoomMs ?? 30 * 60 * 1000);
+    for (const room of sweepRooms(rooms, now(), options.emptyRoomMs ?? 30 * 60 * 1000)) dropClaims(connections, room);
   }, options.tickMs ?? 250);
   const heartbeat = setInterval(() => checkHeartbeats(connections), options.heartbeatMs ?? 20_000);
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
-import { adjust, browse } from '../support/browser.ts';
+import { adjust, browse, readCard } from '../support/browser.ts';
 
 it('Ange : débat avant la nuit, vote sur petit écran, reprise et victoire immédiate', async (t) => {
   const { open, shot, errors } = await browse(t);
@@ -26,18 +26,14 @@ it('Ange : débat avant la nuit, vote sur petit écran, reprise et victoire imm�
     await page.click('#b-join');
     await table.getByText(name, { exact: true }).waitFor();
   }
+  await table.click('#advance');
   let angel = '';
   for (const [i, page] of phones.entries()) {
-    await page.locator('#card').hover();
-    await page.mouse.down();
-    await page.waitForSelector('#card-face h2');
-    if (await page.textContent('#card-face h2') === 'Ange') {
+    await readCard(page, async () => {
+      if (await page.textContent('#card-face h2') !== 'Ange') return;
       angel = names[i]!;
       await shot(page, 'ange');
-    }
-    await page.mouse.up();
-    assert.equal(await page.innerHTML('#card-face'), '');
-    await page.click('#b-action');
+    });
   }
   assert.ok(angel);
   await table.getByText('Le débat du village', { exact: true }).waitFor();
@@ -53,7 +49,7 @@ it('Ange : débat avant la nuit, vote sur petit écran, reprise et victoire imm�
       assert.ok(await page.evaluate(() => document.querySelector('.vote__bar img')!.getBoundingClientRect().top
         >= document.querySelector('.vote__bar')!.getBoundingClientRect().top), 'urne dans la barre');
     }
-    const choice = page.locator('.ballot').filter({ hasText: names[i] === angel ? 'Je passe' : angel });
+    const choice = page.locator('.ballot').filter({ hasText: names[i] === angel ? 'Ne voter contre personne' : angel });
     if (i === 1) {
       await page.setViewportSize({ width: 568, height: 320 });
       await choice.press('Space');
@@ -68,9 +64,9 @@ it('Ange : débat avant la nuit, vote sur petit écran, reprise et victoire imm�
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.click('#vote-confirm');
     if (!i) {
-      await page.getByText(/Vote enregistré/).waitFor();
+      await page.getByText('✓ C’est noté. Tu peux encore changer.').waitFor();
       await page.reload();
-      await page.getByText('Modifier mon vote').waitFor();
+      await page.getByText('Changer mon vote').waitFor();
     }
   }
   await shot(table, 'results');

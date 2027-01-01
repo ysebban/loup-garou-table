@@ -6,6 +6,7 @@ import type { WebSocket } from 'ws';
 import { TabletChannel } from '../../src/channels.ts';
 import { Connection, outlet } from '../../src/transport/connection.ts';
 import { samples } from '../contracts/samples.ts';
+import { PROTOCOL } from '../../src/shared/protocol.ts';
 import { Client, V, readyAll, seat, serve, setup } from '../support/client.ts';
 
 describe('Contrat appliqué sur le réseau', () => {
@@ -37,7 +38,7 @@ describe('Contrat appliqué sur le réseau', () => {
     const { port } = await serve(t);
     const client = await Client.open(port);
     for (const bad of [{ expected: 2 }, { expected: 31 }, { expected: '5' }, { wolves: 0 }, { tie: 'random' }, { voteSeconds: 60 },
-      { reveal: 1 }, { debate: 90 }, { roles: ['absent'] }, { roles: ['cupidon', 'cupidon'] }, { simulation: true }]) {
+      { reveal: true }, { debate: 90 }, { roles: ['absent'] }, { roles: ['cupidon', 'cupidon'] }, { simulation: true }]) {
       await client.refused({ t: 'create', ...V, config: { ...setup, ...bad } }, 'BAD_CONFIG');
     }
     await client.refused({ t: 'create', ...V, config: { ...setup, wolves: 3 } }, 'TOO_MANY_WOLVES');
@@ -133,14 +134,16 @@ describe('Robustesse', () => {
     await (await Client.open(port)).ok({ t: 'ping' }, 'pong');
   });
 
-  it('un téléphone muet devient absent', async (t) => {
-    const { port } = await serve(t, { pace: 1, heartbeatMs: 300 });
+  it('un téléphone verrouillé perd sa connexion, pas sa présence', async (t) => {
+    const { port, app } = await serve(t, { pace: 1, heartbeatMs: 300 });
     const { tablet, phones } = await seat(port);
     const [asleep] = phones;
     (asleep!.socket as unknown as { _autoPong: boolean })._autoPong = false;
-    const seen = await tablet.wait((m) => m.players?.some((p: any) => !p.online), tablet.messages.length);
-    assert.deepEqual(seen.players.filter((p: any) => !p.online).map((p: any) => p.name), ['Nom0']);
-    assert.equal(seen.paused, true);
+    const before = tablet.messages.length;
+    const player = app.rooms.all()[0]!.players.byName('Nom0')!;
+    const seen = await tablet.wait((m) => m.t === 'table' && player.connection === null, before);
+    assert.ok(seen.players.every((p: any) => p.online));
+    assert.equal(seen.paused, false, 'la table continue sans lui');
   });
 });
 
@@ -153,7 +156,7 @@ describe('HTTP', () => {
       for await (const chunk of response) body += chunk;
       return { status: response.statusCode, type: response.headers['content-type'], cache: response.headers['cache-control'], body };
     };
-    const pages = { '/': 'table', '/mj': 'table', '/mj.html': 'table', '/?code=': 'table', '/?code=ABCD': 'player', '/index.html': 'player' };
+    const pages = { '/': 'table', '/mj': 'table', '/mj.html': 'table', '/?code=': 'table', '/?code=ABCD': 'player', '/join': 'player', '/join?code=ABCD': 'player', '/index.html': 'player' };
     for (const [path, page] of Object.entries(pages)) {
       const { status, type, cache, body } = await get(path);
       assert.deepEqual([status, body, type, cache], [200, `${page}.html`, 'text/html; charset=utf-8', 'no-cache'], path);
@@ -161,6 +164,6 @@ describe('HTTP', () => {
     for (const path of ['/absent', '/../src/main.ts', '/..%2fsrc%2fmain.ts', '/%00', '/%zz', '//', '/admin', '/admin/']) {
       assert.equal((await get(path)).status, 404, path);
     }
-    assert.deepEqual(await (await fetch(`${url}/health`)).json(), { ok: true, games: 0, release: 'essai', protocol: 14 });
+    assert.deepEqual(await (await fetch(`${url}/health`)).json(), { ok: true, games: 0, release: 'essai', protocol: PROTOCOL });
   });
 });

@@ -11,7 +11,8 @@ it('Idiot du village : gracié, il reste en jeu, et la tablette n’attend plus 
   await mine.fill('#i-name', 'Basile');
   await mine.click('#b-join');
   for (const name of ['Lou', 'Éva', 'Noé', 'Ana', 'Max']) await (await Client.open(port, 'player')).ok({ t: 'join', ...V, code: room.code, name }, 'joined');
-  await mine.waitForSelector('#card');
+  tablet.send({ t: 'advance', turn: 1, stage: null });
+  await mine.getByText('Ta carte secrète').waitFor();
   const { game, players } = app.rooms.all()[0]!;
   const all = players.all();
   const basile = all.find(({ name }) => name === 'Basile')!;
@@ -31,7 +32,7 @@ it('Idiot du village : gracié, il reste en jeu, et la tablette n’attend plus 
   await mine.click('#b-action');
   await mine.locator('.ballot').filter({ hasText: others[0]!.name }).click();
   await mine.click('#vote-confirm'); // le dernier bulletin clôt le vote
-  await mine.getByText(/Basile est l’Idiot du village/).waitFor();
+  await mine.locator('#p-text').getByText(/Basile est l’Idiot du village/).waitFor();
   await until('NIGHT');
   await until('VOTE');
   await mine.getByText('Le village t’a retiré ton droit de vote. Tu peux encore débattre.').waitFor();

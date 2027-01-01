@@ -14,7 +14,7 @@ it('Chaos : vingt vraies parties, sans jamais lire la saisie de nuit ni parler h
   for (let seed = 1; seed <= 20; seed++) {
     const random = seeded(seed);
     const expected = SPECIAL_ROLES.length + 3;
-    const table = new Table({ expected, wolves: 3, roles: [...SPECIAL_ROLES], tie: 'runoff', human: false, electMayor: seed % 2 === 0, sleepwalking: true, reveal: false }, seed);
+    const table = new Table({ expected, wolves: 3, roles: [...SPECIAL_ROLES], tie: 'runoff', human: false, electMayor: seed % 2 === 0, sleepwalking: true, phones: false }, seed);
     const { director, stage } = stageDirector({ store, seed });
     table.run({ do: 'tablet' });
     let turn = 0;

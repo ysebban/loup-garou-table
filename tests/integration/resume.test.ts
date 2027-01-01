@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createConnection } from 'node:net';
 import { describe, it } from 'node:test';
-import { Client, V, readyAll, seat, serve, setup } from '../support/client.ts';
+import { Client, V, gone, readyAll, seat, serve, setup } from '../support/client.ts';
 
 describe('Reprise', () => {
   it('la page du maître se recharge à chaque étape et retrouve le même écran', async (t) => {
     const { port, app } = await serve(t, { pace: 0.02 });
-    const table = await seat(port, { ...setup, roles: ['voyante'], reveal: true });
+    const table = await seat(port, { ...setup, roles: ['voyante'] });
     const { room, phones } = table;
     let { tablet } = table;
     const game = app.rooms.all()[0]!.game;
@@ -118,4 +118,101 @@ it('une requête jamais terminée ne retient pas l’arrêt', async (t) => {
   const started = Date.now();
   await stop();
   assert.ok(Date.now() - started < 3000);
+});
+
+describe('Reprise depuis un autre navigateur', () => {
+  it('le même pseudo attend l’accord de la tablette, puis l’ancien navigateur perd la place', async (t) => {
+    const { port, app } = await serve(t, { pace: 1 });
+    const { tablet, room, phones } = await seat(port);
+    const [lost] = phones;
+    const ask = { t: 'join', ...V, code: room.code, name: ' nom0' };
+    const other = await Client.open(port, 'player');
+    await other.refused(ask, 'NAME_TAKEN');
+    await other.refused({ ...ask, name: 'Inconnu' }, 'STARTED');
+    await lost!.close(1000);
+    await gone(app, lost!.seat.id);
+    await other.ok(ask, 'claiming');
+    const { seats } = await tablet.wait((m) => m.t === 'claims' && m.seats.length === 1);
+    const [{ claim }] = seats;
+    assert.deepEqual(seats, [{ id: lost!.seat.id, claim, name: 'Nom0' }]);
+    await other.refused({ t: 'create', ...V, config: setup }, 'ALREADY_BOUND');
+    assert.ok(!other.messages.some((m) => m.t === 'personal'), 'rien de la partie avant l’accord');
+
+    await phones[1]!.refused({ t: 'admit', id: lost!.seat.id, claim, accept: true }, 'NOT_DISPLAY');
+    tablet.send({ t: 'admit', id: lost!.seat.id, claim, accept: false });
+    await other.wait((m) => m.t === 'error' && m.code === 'REFUSED');
+    await tablet.refused({ t: 'admit', id: lost!.seat.id, claim, accept: true }, 'STALE');
+
+    const again = await other.ok(ask, 'claiming');
+    assert.notEqual(again.claim, claim);
+    await tablet.refused({ t: 'admit', id: lost!.seat.id, claim, accept: true }, 'STALE');
+    await other.refused({ ...ask, code: 'ZZZZ' }, 'NO_GAME');
+    await tablet.refused({ t: 'admit', id: lost!.seat.id, claim: again.claim, accept: true }, 'STALE');
+    const last = await other.ok(ask, 'claiming');
+    tablet.send({ t: 'admit', id: lost!.seat.id, claim: last.claim, accept: true });
+    const joined = await other.wait((m) => m.t === 'joined');
+    assert.equal(joined.id, lost!.seat.id);
+    assert.equal((await other.personal('CARDS')).role, 'loup-garou');
+    const old = await Client.open(port, 'player');
+    await old.refused({ t: 'join', ...V, code: room.code, token: lost!.seat.token }, 'BAD_TOKEN');
+  });
+
+  it('la demande tombe si le premier téléphone revient, si un autre demande, ou si elle est abandonnée', async (t) => {
+    const { port, app } = await serve(t, { pace: 1 });
+    const { tablet, room, phones } = await seat(port);
+    const [lost] = phones;
+    const ask = { t: 'join', ...V, code: room.code, name: 'Nom0' };
+    await lost!.close();
+    await gone(app, lost!.seat.id);
+    const [first, second] = [await Client.open(port, 'player'), await Client.open(port, 'player')];
+    await first.ok(ask, 'claiming');
+    await second.ok(ask, 'claiming');
+    await first.wait((m) => m.t === 'error' && m.code === 'REFUSED');
+    const { seats: [stale] } = tablet.messages.find((m) => m.t === 'claims' && m.seats.length)!;
+    await tablet.refused({ t: 'admit', id: stale.id, claim: stale.claim, accept: true }, 'STALE');
+    // La tablette retrouve la demande après un rechargement.
+    await tablet.close();
+    const again = await Client.open(port, 'tablet');
+    await again.ok({ t: 'watch', ...V, code: room.code, tabletKey: room.tabletKey }, 'claims');
+    const back = await Client.open(port, 'player');
+    await back.ok({ t: 'join', ...V, code: room.code, token: lost!.seat.token }, 'joined');
+    await second.wait((m) => m.t === 'error' && m.code === 'REFUSED');
+    await back.close();
+    await gone(app, lost!.seat.id);
+    await first.ok(ask, 'claiming');
+    await first.close();
+    await again.wait((m) => m.t === 'claims' && !m.seats.length, again.messages.length - 1);
+    assert.equal(app.rooms.all()[0]!.claims.size, 0);
+  });
+
+  it('une table supprimée le dit au téléphone qui attendait', async (t) => {
+    const { port, app } = await serve(t, { pace: 1, emptyRoomMs: 150 });
+    const tablet = await Client.open(port, 'tablet');
+    const { code } = await tablet.ok({ t: 'create', ...V, config: setup }, 'display');
+    const first = await Client.open(port, 'player');
+    const { id } = await first.ok({ t: 'join', ...V, code, name: 'Ana' }, 'joined');
+    await first.close();
+    await gone(app, id);
+    const other = await Client.open(port, 'player');
+    await other.ok({ t: 'join', ...V, code, name: 'Ana' }, 'claiming');
+    await tablet.close();
+    await other.wait((m) => m.t === 'error' && m.code === 'NO_GAME');
+  });
+});
+
+it('retiré du salon, un téléphone libère sa place et peut revenir', async (t) => {
+  const { port } = await serve(t, { pace: 1 });
+  const tablet = await Client.open(port, 'tablet');
+  const { code } = await tablet.ok({ t: 'create', ...V, config: { ...setup, roles: ['voyante'] } }, 'display');
+  const phone = await Client.open(port, 'player');
+  const ask = { t: 'join', ...V, code, name: 'Ana' };
+  const { id } = await phone.ok(ask, 'joined');
+  await phone.refused({ t: 'remove', id }, 'NOT_DISPLAY');
+  tablet.send({ t: 'remove', id });
+  await phone.wait((m) => m.t === 'error' && m.code === 'REMOVED');
+  await tablet.refused({ t: 'remove', id }, 'BAD_PLAYER');
+  await phone.ok(ask, 'joined');
+  tablet.send({ t: 'compose', expected: 6, wolves: 2, roles: [] });
+  await tablet.wait((m) => m.t === 'table' && m.expected === 6 && !m.roles.length);
+  await tablet.refused({ t: 'compose', expected: 4, wolves: 2, roles: [] }, 'TOO_MANY_WOLVES');
 });

@@ -28,8 +28,8 @@ export async function browse(t: TestContext, options: Partial<AppOptions> = {}, 
   t.after(() => browser.close());
 
   /** Chaque écran a son propre contexte, donc son propre stockage. */
-  async function open(path: string, setup?: () => void, viewport = { width: 1100, height: 850 }): Promise<Page> {
-    const context = await browser.newContext({ viewport });
+  async function open(path: string, setup?: () => void, viewport = { width: 1100, height: 850 }, mobile = false): Promise<Page> {
+    const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile });
     context.setDefaultTimeout(7500);
     const page = await context.newPage();
     page.on('pageerror', (error) => errors.push(error.message));
@@ -43,6 +43,15 @@ export async function browse(t: TestContext, options: Partial<AppOptions> = {}, 
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
   };
   return { ...server, open, phone, shot, errors };
+}
+
+/** Ouvre sa carte d'un appui, la regarde, puis touche « Cacher ». À la distribution, cela confirme la lecture. */
+export async function readCard(page: Page, look: () => Promise<unknown> = async () => {}): Promise<void> {
+  await page.click('#card');
+  await page.waitForSelector('#card-face h2');
+  await look();
+  await page.click('#card-close');
+  assert.equal(await page.innerHTML('#card-face'), '', 'la carte quitte la page');
 }
 
 /** Diminue ou augmente un effectif de l'écran de réglages. */

@@ -4,14 +4,15 @@ import { draw, html } from '../shared/html.ts';
 
 /** Entrée du bulletin qui ne désigne personne. */
 export const PASS = '';
-export type Ballot = Exclude<PlayerAction, { kind: 'ready' }>;
+export type Ballot = Exclude<PlayerAction, { kind: 'ready' | 'debate' }>;
 
-const TEXTS = {
-  vote: {
-    title: 'Qui éliminer ?', confirm: 'Confirmer mon vote',
-    lead: 'Modifiable jusqu’au dernier bulletin ou à la clôture sur la tablette. Tu peux aussi passer.',
-  },
-  hunter: { title: 'Ton dernier tir', confirm: 'Confirmer le tir', lead: 'Choisis une personne encore en vie.' },
+interface Texts { readonly title: string; readonly lead: string; readonly act: (name: string) => string; readonly pass: string }
+/** Le bouton redit le geste en entier : on le relit avant de toucher. */
+const TEXTS: Record<'hunter' | PublicTable['ballot'], Texts> = {
+  verdict: { title: 'Qui éliminer ?', lead: 'Touche un nom, puis le bouton rouge.', act: (name) => `Voter contre ${name}`, pass: 'Ne voter contre personne' },
+  election: { title: 'Qui sera maire ?', lead: 'Touche un nom, puis le bouton rouge.', act: (name) => `Voter pour ${name}`, pass: 'Ne voter pour personne' },
+  decision: { title: 'À toi de trancher', lead: 'Ton choix est définitif.', act: (name) => `Éliminer ${name}`, pass: 'N’éliminer personne' },
+  hunter: { title: 'Ton dernier tir', lead: 'Qui emportes-tu avec toi ?', act: (name) => `Tirer sur ${name}`, pass: '' },
 };
 
 /** Bulletin ou tir du Chasseur, ouvert volontairement et refermé dès que l'écran perd l'attention. */
@@ -28,16 +29,16 @@ export class BallotView {
   clear(): void {
     $('#vote-list').replaceChildren();
     $('#vote-status').textContent = '';
+    const button = $<HTMLButtonElement>('#vote-confirm');
+    button.textContent = '';
+    button.onclick = null;
   }
 
   draw(action: Ballot, players: PublicTable['players'], me: string, pending: boolean, mode: PublicTable['ballot']): void {
-    const { title, lead, confirm } = action.kind === 'hunter' ? TEXTS.hunter
-      : mode === 'election' ? { ...TEXTS.vote, title: 'Qui élire à la mairie ?' }
-      : mode === 'decision' ? { title: 'À toi de trancher', confirm: 'Confirmer le verdict', lead: 'Choisis qui éliminer, ou passe : personne ne meurt. Ce choix est définitif.' }
-      : TEXTS.vote;
+    const { title, lead, act, pass } = TEXTS[action.kind === 'hunter' ? 'hunter' : mode];
     const recorded = action.kind !== 'vote' ? null : action.passed ? PASS : action.choice;
     const selected = this.#draft ?? recorded;
-    const name = (id: string) => (id === PASS ? 'Je passe' : players.find((p) => p.id === id)?.name ?? '');
+    const name = (id: string) => (id === PASS ? pass : players.find((p) => p.id === id)?.name ?? '');
     const options = action.kind === 'vote' ? [...action.targets, PASS] : action.targets;
     $('#v-vote h1').textContent = title;
     $('#v-vote .lead').textContent = lead;
@@ -52,11 +53,11 @@ export class BallotView {
         if (!event.detail) document.querySelector('#vote-list button:focus')?.scrollIntoView({ block: 'nearest' });
       };
     }
-    $('#vote-status').textContent = pending ? 'Envoi…' : selected === null ? ''
-      : selected === recorded ? `✓ Vote enregistré · ${name(selected)}` : `${name(selected)} · à confirmer`;
+    const noted = selected !== null && selected === recorded;
+    $('#vote-status').textContent = pending ? 'Envoi…' : noted ? '✓ C’est noté. Tu peux encore changer.' : '';
     const button = $<HTMLButtonElement>('#vote-confirm');
-    button.disabled = pending || this.#draft === null || this.#draft === recorded;
-    button.textContent = confirm;
+    button.disabled = pending || selected === null || noted;
+    button.textContent = selected === null ? 'Choisis d’abord' : selected === PASS ? pass : act(name(selected));
     button.onclick = () => { if (this.#draft !== null) this.#submit(this.#draft); };
     $('#b-peek').textContent = 'Masquer';
   }

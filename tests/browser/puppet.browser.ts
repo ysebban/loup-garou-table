@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
 import type { NightInput } from '../../src/game/game.messages.ts';
-import { adjust, browse } from '../support/browser.ts';
+import { adjust, browse, readCard } from '../support/browser.ts';
 import { Client, V } from '../support/client.ts';
 
 it('Marionnettiste et Somnambulisme : réglage, annonce du matin, silence visible, carte brisée', async (t) => {
@@ -26,7 +26,8 @@ it('Marionnettiste et Somnambulisme : réglage, annonce du matin, silence visibl
   await mine.click('#b-join');
   await table.getByText('Gaspard', { exact: true }).waitFor();
   for (const name of ['Lou', 'Éva', 'Noé', 'Ana', 'Max']) await (await Client.open(port, 'player')).ok({ t: 'join', ...V, code, name }, 'joined');
-  await mine.waitForSelector('#card');
+  await table.click('#advance');
+  await mine.getByText('Ta carte secrète').waitFor();
 
   const { game, players } = app.rooms.all()[0]!;
   players.all().forEach((player, i) => {
@@ -53,12 +54,11 @@ it('Marionnettiste et Somnambulisme : réglage, annonce du matin, silence visibl
   await shot(table, 'marionnette-aube');
   await until(() => game.state.phase === 'DEBATE');
   await mine.getByText(/Ta marionnette est brisée/).waitFor();
-  await mine.locator('#card').hover();
-  await mine.mouse.down();
-  await mine.getByText('Ta marionnette t’a sauvé la vie. Tu ne parles plus.').waitFor();
-  await mine.waitForTimeout(400);
-  await shot(mine, 'marionnette-carte');
-  await mine.mouse.up();
+  await readCard(mine, async () => {
+    await mine.getByText('Ta marionnette t’a sauvé la vie. Tu ne parles plus.').waitFor();
+    await mine.waitForTimeout(400);
+    await shot(mine, 'marionnette-carte');
+  });
   await shot(mine, 'marionnette-debat');
   await mine.click('#b-roster');
   await mine.locator('#roster-list li').filter({ hasText: 'Gaspard' }).getByText('toi, ne parle plus').waitFor();

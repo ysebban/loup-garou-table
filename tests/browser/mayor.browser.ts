@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
 import type { Page } from 'playwright-core';
-import { adjust, browse } from '../support/browser.ts';
+import { adjust, browse, readCard } from '../support/browser.ts';
 
 it('le MJ mène une nuit puis les téléphones élisent un maire et lui laissent le verdict', async (t) => {
   const { open, phone, errors } = await browse(t, { pace: 1 });
@@ -23,13 +23,8 @@ it('le MJ mène une nuit puis les téléphones élisent un maire et lui laissent
     await p.click('#b-join');
     await mj.getByText('Nom' + i, { exact: true }).waitFor();
   }
-  for (const p of players) {
-    await p.locator('#card').hover();
-    await p.mouse.down();
-    await p.waitForSelector('#card-face h2');
-    await p.mouse.up();
-    await p.click('#b-action');
-  }
+  await mj.click('#advance');
+  for (const p of players) await readCard(p);
   const next = async (label: string) => {
     await mj.getByText(label, { exact: true }).first().waitFor();
     await mj.click('#advance');
@@ -57,7 +52,7 @@ it('le MJ mène une nuit puis les téléphones élisent un maire et lui laissent
     await p.locator('.ballot').filter({ hasText: 'Nom' + target }).click();
     await p.click('#vote-confirm');
   };
-  for (const [i, target] of [1, 2, 1, 1, 1].entries()) await vote(i, target, 'Qui élire à la mairie ?');
+  for (const [i, target] of [1, 2, 1, 1, 1].entries()) await vote(i, target, 'Qui sera maire ?');
   assert.equal(await mj.textContent('#advance'), 'Passer au vote éliminatoire');
   await next('Le débat du village');
   for (const [i, target] of [2, 3, 3, 2, 0].entries()) await vote(i, target, 'Qui éliminer ?');

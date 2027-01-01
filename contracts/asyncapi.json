@@ -2,7 +2,7 @@
   "asyncapi": "3.1.0",
   "info": {
     "title": "Loup-Garou",
-    "version": "14.0.0",
+    "version": "21.0.0",
     "description": "Document généré par scripts/asyncapi.ts. Point de vue du serveur : receive = client vers serveur."
   },
   "defaultContentType": "application/json",
@@ -19,6 +19,15 @@
         },
         "Watch": {
           "$ref": "#/components/messages/Watch"
+        },
+        "Admit": {
+          "$ref": "#/components/messages/Admit"
+        },
+        "Compose": {
+          "$ref": "#/components/messages/Compose"
+        },
+        "Remove": {
+          "$ref": "#/components/messages/Remove"
         },
         "Advance": {
           "$ref": "#/components/messages/Advance"
@@ -37,6 +46,9 @@
         },
         "Display": {
           "$ref": "#/components/messages/Display"
+        },
+        "Claims": {
+          "$ref": "#/components/messages/Claims"
         },
         "TabletTable": {
           "$ref": "#/components/messages/TabletTable"
@@ -62,6 +74,9 @@
         "Say": {
           "$ref": "#/components/messages/Say"
         },
+        "NightInput": {
+          "$ref": "#/components/messages/NightInput"
+        },
         "Pong": {
           "$ref": "#/components/messages/Pong"
         },
@@ -70,6 +85,9 @@
         },
         "Joined": {
           "$ref": "#/components/messages/Joined"
+        },
+        "Claiming": {
+          "$ref": "#/components/messages/Claiming"
         },
         "Personal": {
           "$ref": "#/components/messages/Personal"
@@ -95,6 +113,15 @@
         },
         {
           "$ref": "#/channels/tablet/messages/Watch"
+        },
+        {
+          "$ref": "#/channels/tablet/messages/Admit"
+        },
+        {
+          "$ref": "#/channels/tablet/messages/Compose"
+        },
+        {
+          "$ref": "#/channels/tablet/messages/Remove"
         },
         {
           "$ref": "#/channels/tablet/messages/Advance"
@@ -123,6 +150,9 @@
           "$ref": "#/channels/tablet/messages/Display"
         },
         {
+          "$ref": "#/channels/tablet/messages/Claims"
+        },
+        {
           "$ref": "#/channels/tablet/messages/TabletTable"
         },
         {
@@ -147,6 +177,9 @@
         },
         {
           "$ref": "#/channels/player/messages/Say"
+        },
+        {
+          "$ref": "#/channels/player/messages/NightInput"
         }
       ]
     },
@@ -164,6 +197,9 @@
         },
         {
           "$ref": "#/channels/player/messages/Joined"
+        },
+        {
+          "$ref": "#/channels/player/messages/Claiming"
         },
         {
           "$ref": "#/channels/player/messages/Personal"
@@ -210,7 +246,7 @@
             },
             "v": {
               "type": "number",
-              "const": 14
+              "const": 21
             },
             "config": {
               "type": "object",
@@ -221,8 +257,8 @@
                 "tie",
                 "human",
                 "electMayor",
-                "reveal",
-                "sleepwalking"
+                "sleepwalking",
+                "phones"
               ],
               "properties": {
                 "expected": {
@@ -271,10 +307,10 @@
                 "electMayor": {
                   "type": "boolean"
                 },
-                "reveal": {
+                "sleepwalking": {
                   "type": "boolean"
                 },
-                "sleepwalking": {
+                "phones": {
                   "type": "boolean"
                 }
               },
@@ -302,7 +338,7 @@
             },
             "v": {
               "type": "number",
-              "const": 14
+              "const": 21
             },
             "code": {
               "type": "string",
@@ -313,6 +349,116 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 64
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "Admit": {
+        "name": "Admit",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "required": [
+            "t",
+            "id",
+            "claim",
+            "accept"
+          ],
+          "properties": {
+            "t": {
+              "type": "string",
+              "const": "admit"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            },
+            "claim": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "accept": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "Compose": {
+        "name": "Compose",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "required": [
+            "t",
+            "expected",
+            "wolves",
+            "roles"
+          ],
+          "properties": {
+            "t": {
+              "type": "string",
+              "const": "compose"
+            },
+            "expected": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 30
+            },
+            "wolves": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30
+            },
+            "roles": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "cupidon",
+                  "voyante",
+                  "salvateur",
+                  "petite-fille",
+                  "sorciere",
+                  "chasseur",
+                  "marionnettiste",
+                  "renard",
+                  "chevalier",
+                  "idiot",
+                  "chien-loup",
+                  "enfant-sauvage",
+                  "voleur",
+                  "ange",
+                  "loup-blanc"
+                ]
+              },
+              "maxItems": 15,
+              "uniqueItems": true
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "Remove": {
+        "name": "Remove",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "required": [
+            "t",
+            "id"
+          ],
+          "properties": {
+            "t": {
+              "type": "string",
+              "const": "remove"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
             }
           },
           "additionalProperties": false
@@ -722,6 +868,8 @@
                 "STARTED",
                 "BAD_NAME",
                 "NAME_TAKEN",
+                "REFUSED",
+                "REMOVED",
                 "STALE",
                 "PAUSED",
                 "FORBIDDEN",
@@ -780,6 +928,54 @@
           "additionalProperties": false
         }
       },
+      "Claims": {
+        "name": "Claims",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "required": [
+            "t",
+            "seats"
+          ],
+          "properties": {
+            "t": {
+              "type": "string",
+              "const": "claims"
+            },
+            "seats": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "claim",
+                  "name"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32
+                  },
+                  "claim": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20
+                  }
+                },
+                "additionalProperties": false
+              },
+              "maxItems": 30
+            }
+          },
+          "additionalProperties": false
+        }
+      },
       "TabletTable": {
         "name": "TabletTable",
         "contentType": "application/json",
@@ -791,6 +987,8 @@
                 "t",
                 "code",
                 "expected",
+                "wolves",
+                "roles",
                 "turn",
                 "night",
                 "title",
@@ -806,7 +1004,6 @@
                 "tie",
                 "sleepwalking",
                 "next",
-                "reveal",
                 "revealed",
                 "phase"
               ],
@@ -825,239 +1022,33 @@
                   "minimum": 0,
                   "maximum": 30
                 },
-                "turn": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 1000000
-                },
-                "night": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 1000000
-                },
-                "title": {
-                  "type": "string",
-                  "minLength": 0,
-                  "maxLength": 80
-                },
-                "text": {
-                  "type": "string",
-                  "minLength": 0,
-                  "maxLength": 4000
-                },
-                "paused": {
-                  "type": "boolean"
-                },
-                "seconds": {
-                  "anyOf": [
-                    {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 3600
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "players": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "required": [
-                      "id",
-                      "name",
-                      "alive",
-                      "online",
-                      "muted",
-                      "voteless"
-                    ],
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 32
-                      },
-                      "name": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 20
-                      },
-                      "alive": {
-                        "type": "boolean"
-                      },
-                      "online": {
-                        "type": "boolean"
-                      },
-                      "muted": {
-                        "type": "boolean"
-                      },
-                      "voteless": {
-                        "type": "boolean"
-                      }
-                    },
-                    "additionalProperties": false
-                  },
-                  "maxItems": 30
-                },
-                "history": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "minLength": 0,
-                    "maxLength": 4000
-                  },
-                  "maxItems": 300
-                },
-                "human": {
-                  "type": "boolean"
-                },
-                "electMayor": {
-                  "type": "boolean"
-                },
-                "mayor": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 32
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "ballot": {
-                  "enum": [
-                    "election",
-                    "verdict",
-                    "decision"
-                  ]
-                },
-                "tie": {
-                  "enum": [
-                    "runoff",
-                    "none"
-                  ]
-                },
-                "sleepwalking": {
-                  "type": "boolean"
-                },
-                "next": {
-                  "anyOf": [
-                    {
-                      "enum": [
-                        "election",
-                        "debate",
-                        "verdict",
-                        "runoff",
-                        "close",
-                        "night",
-                        "continue"
-                      ]
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "reveal": {
-                  "type": "boolean",
-                  "const": false
-                },
-                "revealed": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "required": [
-                      "id",
-                      "role"
-                    ],
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 32
-                      },
-                      "role": {
-                        "enum": [
-                          "loup-garou",
-                          "villageois",
-                          "cupidon",
-                          "voyante",
-                          "salvateur",
-                          "petite-fille",
-                          "sorciere",
-                          "chasseur",
-                          "marionnettiste",
-                          "renard",
-                          "chevalier",
-                          "idiot",
-                          "chien-loup",
-                          "enfant-sauvage",
-                          "voleur",
-                          "ange",
-                          "loup-blanc"
-                        ]
-                      }
-                    },
-                    "additionalProperties": false
-                  },
-                  "maxItems": 0
-                },
-                "phase": {
-                  "enum": [
-                    "LOBBY",
-                    "BOND",
-                    "REPORT",
-                    "HUNTER",
-                    "DEBATE",
-                    "TIE"
-                  ]
-                }
-              },
-              "additionalProperties": false
-            },
-            {
-              "type": "object",
-              "required": [
-                "t",
-                "code",
-                "expected",
-                "turn",
-                "night",
-                "title",
-                "text",
-                "paused",
-                "seconds",
-                "players",
-                "history",
-                "human",
-                "electMayor",
-                "mayor",
-                "ballot",
-                "tie",
-                "sleepwalking",
-                "next",
-                "reveal",
-                "revealed",
-                "phase",
-                "ready"
-              ],
-              "properties": {
-                "t": {
-                  "type": "string",
-                  "const": "table"
-                },
-                "code": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 8
-                },
-                "expected": {
+                "wolves": {
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 30
+                },
+                "roles": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "cupidon",
+                      "voyante",
+                      "salvateur",
+                      "petite-fille",
+                      "sorciere",
+                      "chasseur",
+                      "marionnettiste",
+                      "renard",
+                      "chevalier",
+                      "idiot",
+                      "chien-loup",
+                      "enfant-sauvage",
+                      "voleur",
+                      "ange",
+                      "loup-blanc"
+                    ]
+                  },
+                  "maxItems": 15
                 },
                 "turn": {
                   "type": "integer",
@@ -1137,9 +1128,28 @@
                 "history": {
                   "type": "array",
                   "items": {
-                    "type": "string",
-                    "minLength": 0,
-                    "maxLength": 4000
+                    "type": "object",
+                    "required": [
+                      "text",
+                      "details"
+                    ],
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 4000
+                      },
+                      "details": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 0,
+                          "maxLength": 400
+                        },
+                        "maxItems": 30
+                      }
+                    },
+                    "additionalProperties": false
                   },
                   "maxItems": 300
                 },
@@ -1181,6 +1191,7 @@
                   "anyOf": [
                     {
                       "enum": [
+                        "deal",
                         "election",
                         "debate",
                         "verdict",
@@ -1194,713 +1205,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "reveal": {
-                  "type": "boolean",
-                  "const": false
-                },
-                "revealed": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "required": [
-                      "id",
-                      "role"
-                    ],
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 32
-                      },
-                      "role": {
-                        "enum": [
-                          "loup-garou",
-                          "villageois",
-                          "cupidon",
-                          "voyante",
-                          "salvateur",
-                          "petite-fille",
-                          "sorciere",
-                          "chasseur",
-                          "marionnettiste",
-                          "renard",
-                          "chevalier",
-                          "idiot",
-                          "chien-loup",
-                          "enfant-sauvage",
-                          "voleur",
-                          "ange",
-                          "loup-blanc"
-                        ]
-                      }
-                    },
-                    "additionalProperties": false
-                  },
-                  "maxItems": 0
-                },
-                "phase": {
-                  "type": "string",
-                  "const": "CARDS"
-                },
-                "ready": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 30
-                }
-              },
-              "additionalProperties": false
-            },
-            {
-              "type": "object",
-              "required": [
-                "t",
-                "code",
-                "expected",
-                "turn",
-                "night",
-                "title",
-                "text",
-                "paused",
-                "seconds",
-                "players",
-                "history",
-                "human",
-                "electMayor",
-                "mayor",
-                "ballot",
-                "tie",
-                "sleepwalking",
-                "next",
-                "reveal",
-                "revealed",
-                "phase",
-                "received"
-              ],
-              "properties": {
-                "t": {
-                  "type": "string",
-                  "const": "table"
-                },
-                "code": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 8
-                },
-                "expected": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 30
-                },
-                "turn": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 1000000
-                },
-                "night": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 1000000
-                },
-                "title": {
-                  "type": "string",
-                  "minLength": 0,
-                  "maxLength": 80
-                },
-                "text": {
-                  "type": "string",
-                  "minLength": 0,
-                  "maxLength": 4000
-                },
-                "paused": {
-                  "type": "boolean"
-                },
-                "seconds": {
-                  "anyOf": [
-                    {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 3600
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "players": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "required": [
-                      "id",
-                      "name",
-                      "alive",
-                      "online",
-                      "muted",
-                      "voteless"
-                    ],
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 32
-                      },
-                      "name": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 20
-                      },
-                      "alive": {
-                        "type": "boolean"
-                      },
-                      "online": {
-                        "type": "boolean"
-                      },
-                      "muted": {
-                        "type": "boolean"
-                      },
-                      "voteless": {
-                        "type": "boolean"
-                      }
-                    },
-                    "additionalProperties": false
-                  },
-                  "maxItems": 30
-                },
-                "history": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "minLength": 0,
-                    "maxLength": 4000
-                  },
-                  "maxItems": 300
-                },
-                "human": {
-                  "type": "boolean"
-                },
-                "electMayor": {
-                  "type": "boolean"
-                },
-                "mayor": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 32
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "ballot": {
-                  "enum": [
-                    "election",
-                    "verdict",
-                    "decision"
-                  ]
-                },
-                "tie": {
-                  "enum": [
-                    "runoff",
-                    "none"
-                  ]
-                },
-                "sleepwalking": {
-                  "type": "boolean"
-                },
-                "next": {
-                  "anyOf": [
-                    {
-                      "enum": [
-                        "election",
-                        "debate",
-                        "verdict",
-                        "runoff",
-                        "close",
-                        "night",
-                        "continue"
-                      ]
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "reveal": {
-                  "type": "boolean",
-                  "const": false
-                },
-                "revealed": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "required": [
-                      "id",
-                      "role"
-                    ],
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 32
-                      },
-                      "role": {
-                        "enum": [
-                          "loup-garou",
-                          "villageois",
-                          "cupidon",
-                          "voyante",
-                          "salvateur",
-                          "petite-fille",
-                          "sorciere",
-                          "chasseur",
-                          "marionnettiste",
-                          "renard",
-                          "chevalier",
-                          "idiot",
-                          "chien-loup",
-                          "enfant-sauvage",
-                          "voleur",
-                          "ange",
-                          "loup-blanc"
-                        ]
-                      }
-                    },
-                    "additionalProperties": false
-                  },
-                  "maxItems": 0
-                },
-                "phase": {
-                  "type": "string",
-                  "const": "VOTE"
-                },
-                "received": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 30
-                }
-              },
-              "additionalProperties": false
-            },
-            {
-              "type": "object",
-              "required": [
-                "t",
-                "code",
-                "expected",
-                "turn",
-                "night",
-                "title",
-                "text",
-                "paused",
-                "seconds",
-                "players",
-                "history",
-                "human",
-                "electMayor",
-                "mayor",
-                "ballot",
-                "tie",
-                "sleepwalking",
-                "next",
-                "reveal",
-                "revealed",
-                "phase",
-                "winner"
-              ],
-              "properties": {
-                "t": {
-                  "type": "string",
-                  "const": "table"
-                },
-                "code": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 8
-                },
-                "expected": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 30
-                },
-                "turn": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 1000000
-                },
-                "night": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 1000000
-                },
-                "title": {
-                  "type": "string",
-                  "minLength": 0,
-                  "maxLength": 80
-                },
-                "text": {
-                  "type": "string",
-                  "minLength": 0,
-                  "maxLength": 4000
-                },
-                "paused": {
-                  "type": "boolean"
-                },
-                "seconds": {
-                  "anyOf": [
-                    {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 3600
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "players": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "required": [
-                      "id",
-                      "name",
-                      "alive",
-                      "online",
-                      "muted",
-                      "voteless"
-                    ],
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 32
-                      },
-                      "name": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 20
-                      },
-                      "alive": {
-                        "type": "boolean"
-                      },
-                      "online": {
-                        "type": "boolean"
-                      },
-                      "muted": {
-                        "type": "boolean"
-                      },
-                      "voteless": {
-                        "type": "boolean"
-                      }
-                    },
-                    "additionalProperties": false
-                  },
-                  "maxItems": 30
-                },
-                "history": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "minLength": 0,
-                    "maxLength": 4000
-                  },
-                  "maxItems": 300
-                },
-                "human": {
-                  "type": "boolean"
-                },
-                "electMayor": {
-                  "type": "boolean"
-                },
-                "mayor": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 32
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "ballot": {
-                  "enum": [
-                    "election",
-                    "verdict",
-                    "decision"
-                  ]
-                },
-                "tie": {
-                  "enum": [
-                    "runoff",
-                    "none"
-                  ]
-                },
-                "sleepwalking": {
-                  "type": "boolean"
-                },
-                "next": {
-                  "anyOf": [
-                    {
-                      "enum": [
-                        "election",
-                        "debate",
-                        "verdict",
-                        "runoff",
-                        "close",
-                        "night",
-                        "continue"
-                      ]
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "reveal": {
-                  "type": "boolean",
-                  "const": false
-                },
-                "revealed": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "required": [
-                      "id",
-                      "role"
-                    ],
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 32
-                      },
-                      "role": {
-                        "enum": [
-                          "loup-garou",
-                          "villageois",
-                          "cupidon",
-                          "voyante",
-                          "salvateur",
-                          "petite-fille",
-                          "sorciere",
-                          "chasseur",
-                          "marionnettiste",
-                          "renard",
-                          "chevalier",
-                          "idiot",
-                          "chien-loup",
-                          "enfant-sauvage",
-                          "voleur",
-                          "ange",
-                          "loup-blanc"
-                        ]
-                      }
-                    },
-                    "additionalProperties": false
-                  },
-                  "maxItems": 0
-                },
-                "phase": {
-                  "type": "string",
-                  "const": "ENDED"
-                },
-                "winner": {
-                  "enum": [
-                    "village",
-                    "loups",
-                    "amoureux",
-                    "draw",
-                    "ange",
-                    "loup-blanc"
-                  ]
-                }
-              },
-              "additionalProperties": false
-            },
-            {
-              "type": "object",
-              "required": [
-                "t",
-                "code",
-                "expected",
-                "turn",
-                "night",
-                "title",
-                "text",
-                "paused",
-                "seconds",
-                "players",
-                "history",
-                "human",
-                "electMayor",
-                "mayor",
-                "ballot",
-                "tie",
-                "sleepwalking",
-                "next",
-                "reveal",
-                "revealed",
-                "phase"
-              ],
-              "properties": {
-                "t": {
-                  "type": "string",
-                  "const": "table"
-                },
-                "code": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 8
-                },
-                "expected": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 30
-                },
-                "turn": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 1000000
-                },
-                "night": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 1000000
-                },
-                "title": {
-                  "type": "string",
-                  "minLength": 0,
-                  "maxLength": 80
-                },
-                "text": {
-                  "type": "string",
-                  "minLength": 0,
-                  "maxLength": 4000
-                },
-                "paused": {
-                  "type": "boolean"
-                },
-                "seconds": {
-                  "anyOf": [
-                    {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 3600
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "players": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "required": [
-                      "id",
-                      "name",
-                      "alive",
-                      "online",
-                      "muted",
-                      "voteless"
-                    ],
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 32
-                      },
-                      "name": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 20
-                      },
-                      "alive": {
-                        "type": "boolean"
-                      },
-                      "online": {
-                        "type": "boolean"
-                      },
-                      "muted": {
-                        "type": "boolean"
-                      },
-                      "voteless": {
-                        "type": "boolean"
-                      }
-                    },
-                    "additionalProperties": false
-                  },
-                  "maxItems": 30
-                },
-                "history": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "minLength": 0,
-                    "maxLength": 4000
-                  },
-                  "maxItems": 300
-                },
-                "human": {
-                  "type": "boolean"
-                },
-                "electMayor": {
-                  "type": "boolean"
-                },
-                "mayor": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 32
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "ballot": {
-                  "enum": [
-                    "election",
-                    "verdict",
-                    "decision"
-                  ]
-                },
-                "tie": {
-                  "enum": [
-                    "runoff",
-                    "none"
-                  ]
-                },
-                "sleepwalking": {
-                  "type": "boolean"
-                },
-                "next": {
-                  "anyOf": [
-                    {
-                      "enum": [
-                        "election",
-                        "debate",
-                        "verdict",
-                        "runoff",
-                        "close",
-                        "night",
-                        "continue"
-                      ]
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "reveal": {
-                  "type": "boolean",
-                  "const": true
                 },
                 "revealed": {
                   "type": "array",
@@ -1948,7 +1252,6 @@
                     "BOND",
                     "REPORT",
                     "HUNTER",
-                    "DEBATE",
                     "TIE"
                   ]
                 }
@@ -1961,6 +1264,8 @@
                 "t",
                 "code",
                 "expected",
+                "wolves",
+                "roles",
                 "turn",
                 "night",
                 "title",
@@ -1976,7 +1281,6 @@
                 "tie",
                 "sleepwalking",
                 "next",
-                "reveal",
                 "revealed",
                 "phase",
                 "ready"
@@ -1995,6 +1299,34 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 30
+                },
+                "wolves": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 30
+                },
+                "roles": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "cupidon",
+                      "voyante",
+                      "salvateur",
+                      "petite-fille",
+                      "sorciere",
+                      "chasseur",
+                      "marionnettiste",
+                      "renard",
+                      "chevalier",
+                      "idiot",
+                      "chien-loup",
+                      "enfant-sauvage",
+                      "voleur",
+                      "ange",
+                      "loup-blanc"
+                    ]
+                  },
+                  "maxItems": 15
                 },
                 "turn": {
                   "type": "integer",
@@ -2074,9 +1406,28 @@
                 "history": {
                   "type": "array",
                   "items": {
-                    "type": "string",
-                    "minLength": 0,
-                    "maxLength": 4000
+                    "type": "object",
+                    "required": [
+                      "text",
+                      "details"
+                    ],
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 4000
+                      },
+                      "details": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 0,
+                          "maxLength": 400
+                        },
+                        "maxItems": 30
+                      }
+                    },
+                    "additionalProperties": false
                   },
                   "maxItems": 300
                 },
@@ -2118,6 +1469,7 @@
                   "anyOf": [
                     {
                       "enum": [
+                        "deal",
                         "election",
                         "debate",
                         "verdict",
@@ -2131,10 +1483,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "reveal": {
-                  "type": "boolean",
-                  "const": true
                 },
                 "revealed": {
                   "type": "array",
@@ -2177,8 +1525,10 @@
                   "maxItems": 30
                 },
                 "phase": {
-                  "type": "string",
-                  "const": "CARDS"
+                  "enum": [
+                    "CARDS",
+                    "DEBATE"
+                  ]
                 },
                 "ready": {
                   "type": "integer",
@@ -2194,6 +1544,8 @@
                 "t",
                 "code",
                 "expected",
+                "wolves",
+                "roles",
                 "turn",
                 "night",
                 "title",
@@ -2209,7 +1561,6 @@
                 "tie",
                 "sleepwalking",
                 "next",
-                "reveal",
                 "revealed",
                 "phase",
                 "received"
@@ -2228,6 +1579,34 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 30
+                },
+                "wolves": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 30
+                },
+                "roles": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "cupidon",
+                      "voyante",
+                      "salvateur",
+                      "petite-fille",
+                      "sorciere",
+                      "chasseur",
+                      "marionnettiste",
+                      "renard",
+                      "chevalier",
+                      "idiot",
+                      "chien-loup",
+                      "enfant-sauvage",
+                      "voleur",
+                      "ange",
+                      "loup-blanc"
+                    ]
+                  },
+                  "maxItems": 15
                 },
                 "turn": {
                   "type": "integer",
@@ -2307,9 +1686,28 @@
                 "history": {
                   "type": "array",
                   "items": {
-                    "type": "string",
-                    "minLength": 0,
-                    "maxLength": 4000
+                    "type": "object",
+                    "required": [
+                      "text",
+                      "details"
+                    ],
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 4000
+                      },
+                      "details": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 0,
+                          "maxLength": 400
+                        },
+                        "maxItems": 30
+                      }
+                    },
+                    "additionalProperties": false
                   },
                   "maxItems": 300
                 },
@@ -2351,6 +1749,7 @@
                   "anyOf": [
                     {
                       "enum": [
+                        "deal",
                         "election",
                         "debate",
                         "verdict",
@@ -2364,10 +1763,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "reveal": {
-                  "type": "boolean",
-                  "const": true
                 },
                 "revealed": {
                   "type": "array",
@@ -2427,6 +1822,8 @@
                 "t",
                 "code",
                 "expected",
+                "wolves",
+                "roles",
                 "turn",
                 "night",
                 "title",
@@ -2442,7 +1839,6 @@
                 "tie",
                 "sleepwalking",
                 "next",
-                "reveal",
                 "revealed",
                 "phase",
                 "winner"
@@ -2461,6 +1857,34 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 30
+                },
+                "wolves": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 30
+                },
+                "roles": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "cupidon",
+                      "voyante",
+                      "salvateur",
+                      "petite-fille",
+                      "sorciere",
+                      "chasseur",
+                      "marionnettiste",
+                      "renard",
+                      "chevalier",
+                      "idiot",
+                      "chien-loup",
+                      "enfant-sauvage",
+                      "voleur",
+                      "ange",
+                      "loup-blanc"
+                    ]
+                  },
+                  "maxItems": 15
                 },
                 "turn": {
                   "type": "integer",
@@ -2540,9 +1964,28 @@
                 "history": {
                   "type": "array",
                   "items": {
-                    "type": "string",
-                    "minLength": 0,
-                    "maxLength": 4000
+                    "type": "object",
+                    "required": [
+                      "text",
+                      "details"
+                    ],
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 4000
+                      },
+                      "details": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 0,
+                          "maxLength": 400
+                        },
+                        "maxItems": 30
+                      }
+                    },
+                    "additionalProperties": false
                   },
                   "maxItems": 300
                 },
@@ -2584,6 +2027,7 @@
                   "anyOf": [
                     {
                       "enum": [
+                        "deal",
                         "election",
                         "debate",
                         "verdict",
@@ -2597,10 +2041,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "reveal": {
-                  "type": "boolean",
-                  "const": true
                 },
                 "revealed": {
                   "type": "array",
@@ -2665,6 +2105,8 @@
                 "t",
                 "code",
                 "expected",
+                "wolves",
+                "roles",
                 "turn",
                 "night",
                 "title",
@@ -2679,7 +2121,6 @@
                 "ballot",
                 "tie",
                 "sleepwalking",
-                "reveal",
                 "phase",
                 "panel"
               ],
@@ -2698,6 +2139,34 @@
                   "minimum": 0,
                   "maximum": 30
                 },
+                "wolves": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 30
+                },
+                "roles": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "cupidon",
+                      "voyante",
+                      "salvateur",
+                      "petite-fille",
+                      "sorciere",
+                      "chasseur",
+                      "marionnettiste",
+                      "renard",
+                      "chevalier",
+                      "idiot",
+                      "chien-loup",
+                      "enfant-sauvage",
+                      "voleur",
+                      "ange",
+                      "loup-blanc"
+                    ]
+                  },
+                  "maxItems": 15
+                },
                 "turn": {
                   "type": "integer",
                   "minimum": 0,
@@ -2776,9 +2245,28 @@
                 "history": {
                   "type": "array",
                   "items": {
-                    "type": "string",
-                    "minLength": 0,
-                    "maxLength": 4000
+                    "type": "object",
+                    "required": [
+                      "text",
+                      "details"
+                    ],
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 4000
+                      },
+                      "details": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 0,
+                          "maxLength": 400
+                        },
+                        "maxItems": 30
+                      }
+                    },
+                    "additionalProperties": false
                   },
                   "maxItems": 300
                 },
@@ -2814,9 +2302,6 @@
                   ]
                 },
                 "sleepwalking": {
-                  "type": "boolean"
-                },
-                "reveal": {
                   "type": "boolean"
                 },
                 "phase": {
@@ -2919,7 +2404,6 @@
                             "renard",
                             "enfant-sauvage",
                             "salvateur",
-                            "loups",
                             "loup-blanc"
                           ]
                         },
@@ -2929,6 +2413,83 @@
                             "type": "string",
                             "minLength": 1,
                             "maxLength": 32
+                          },
+                          "maxItems": 30
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "stage",
+                        "kind",
+                        "targets",
+                        "runoff",
+                        "choice",
+                        "pack"
+                      ],
+                      "properties": {
+                        "stage": {
+                          "type": "string",
+                          "const": "acting"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "const": "loups"
+                        },
+                        "targets": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 32
+                          },
+                          "maxItems": 30
+                        },
+                        "runoff": {
+                          "type": "boolean"
+                        },
+                        "choice": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 32
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "pack": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "choice"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 20
+                              },
+                              "choice": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 20
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "additionalProperties": false
                           },
                           "maxItems": 30
                         }
@@ -3132,7 +2693,7 @@
                 },
                 "v": {
                   "type": "number",
-                  "const": 14
+                  "const": 21
                 },
                 "code": {
                   "type": "string",
@@ -3162,7 +2723,7 @@
                 },
                 "v": {
                   "type": "number",
-                  "const": 14
+                  "const": 21
                 },
                 "code": {
                   "type": "string",
@@ -3205,6 +2766,7 @@
                 "kind": {
                   "enum": [
                     "ready",
+                    "wait",
                     "pass"
                   ]
                 }
@@ -3310,6 +2872,29 @@
           "additionalProperties": false
         }
       },
+      "Claiming": {
+        "name": "Claiming",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "required": [
+            "t",
+            "claim"
+          ],
+          "properties": {
+            "t": {
+              "type": "string",
+              "const": "claiming"
+            },
+            "claim": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "additionalProperties": false
+        }
+      },
       "Personal": {
         "name": "Personal",
         "contentType": "application/json",
@@ -3331,7 +2916,8 @@
                   "required": [
                     "phase",
                     "night",
-                    "turn"
+                    "turn",
+                    "calls"
                   ],
                   "properties": {
                     "phase": {
@@ -3347,6 +2933,492 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 1000000
+                    },
+                    "calls": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "kind",
+                          "status"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "cupidon",
+                              "voyante",
+                              "salvateur",
+                              "loups",
+                              "sorciere",
+                              "renard",
+                              "chien-loup",
+                              "enfant-sauvage",
+                              "voleur",
+                              "loup-blanc"
+                            ]
+                          },
+                          "status": {
+                            "enum": [
+                              "waiting",
+                              "called",
+                              "answered",
+                              "silent"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "maxItems": 10
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "required": [
+                "t",
+                "table"
+              ],
+              "properties": {
+                "t": {
+                  "type": "string",
+                  "const": "personal"
+                },
+                "table": {
+                  "type": "object",
+                  "required": [
+                    "phase",
+                    "night",
+                    "turn",
+                    "calls",
+                    "title",
+                    "players",
+                    "panel"
+                  ],
+                  "properties": {
+                    "phase": {
+                      "type": "string",
+                      "const": "NIGHT"
+                    },
+                    "night": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000000
+                    },
+                    "turn": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000000
+                    },
+                    "calls": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "kind",
+                          "status"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "cupidon",
+                              "voyante",
+                              "salvateur",
+                              "loups",
+                              "sorciere",
+                              "renard",
+                              "chien-loup",
+                              "enfant-sauvage",
+                              "voleur",
+                              "loup-blanc"
+                            ]
+                          },
+                          "status": {
+                            "enum": [
+                              "waiting",
+                              "called",
+                              "answered",
+                              "silent"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "maxItems": 10
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 80
+                    },
+                    "players": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name",
+                          "alive",
+                          "online",
+                          "muted",
+                          "voteless"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 32
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 20
+                          },
+                          "alive": {
+                            "type": "boolean"
+                          },
+                          "online": {
+                            "type": "boolean"
+                          },
+                          "muted": {
+                            "type": "boolean"
+                          },
+                          "voteless": {
+                            "type": "boolean"
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "maxItems": 30
+                    },
+                    "panel": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "stage"
+                          ],
+                          "properties": {
+                            "stage": {
+                              "enum": [
+                                "rest",
+                                "calling",
+                                "waiting",
+                                "covered"
+                              ]
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "stage",
+                            "name",
+                            "role"
+                          ],
+                          "properties": {
+                            "stage": {
+                              "type": "string",
+                              "const": "vision"
+                            },
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 20
+                            },
+                            "role": {
+                              "enum": [
+                                "loup-garou",
+                                "villageois",
+                                "cupidon",
+                                "voyante",
+                                "salvateur",
+                                "petite-fille",
+                                "sorciere",
+                                "chasseur",
+                                "marionnettiste",
+                                "renard",
+                                "chevalier",
+                                "idiot",
+                                "chien-loup",
+                                "enfant-sauvage",
+                                "voleur",
+                                "ange",
+                                "loup-blanc"
+                              ]
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "stage",
+                            "wolf"
+                          ],
+                          "properties": {
+                            "stage": {
+                              "type": "string",
+                              "const": "vision"
+                            },
+                            "wolf": {
+                              "type": "boolean"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "stage",
+                            "kind",
+                            "targets"
+                          ],
+                          "properties": {
+                            "stage": {
+                              "type": "string",
+                              "const": "acting"
+                            },
+                            "kind": {
+                              "enum": [
+                                "cupidon",
+                                "voyante",
+                                "renard",
+                                "enfant-sauvage",
+                                "salvateur",
+                                "loup-blanc"
+                              ]
+                            },
+                            "targets": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 32
+                              },
+                              "maxItems": 30
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "stage",
+                            "kind",
+                            "targets",
+                            "runoff",
+                            "choice",
+                            "pack"
+                          ],
+                          "properties": {
+                            "stage": {
+                              "type": "string",
+                              "const": "acting"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "const": "loups"
+                            },
+                            "targets": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 32
+                              },
+                              "maxItems": 30
+                            },
+                            "runoff": {
+                              "type": "boolean"
+                            },
+                            "choice": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 32
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "pack": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "name",
+                                  "choice"
+                                ],
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 20
+                                  },
+                                  "choice": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 20
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "maxItems": 30
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "stage",
+                            "kind",
+                            "targets"
+                          ],
+                          "properties": {
+                            "stage": {
+                              "type": "string",
+                              "const": "acting"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "const": "chien-loup"
+                            },
+                            "targets": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 32
+                              },
+                              "maxItems": 0
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "stage",
+                            "kind",
+                            "targets",
+                            "cards",
+                            "must"
+                          ],
+                          "properties": {
+                            "stage": {
+                              "type": "string",
+                              "const": "acting"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "const": "voleur"
+                            },
+                            "targets": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 32
+                              },
+                              "maxItems": 0
+                            },
+                            "cards": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "loup-garou",
+                                  "villageois",
+                                  "cupidon",
+                                  "voyante",
+                                  "salvateur",
+                                  "petite-fille",
+                                  "sorciere",
+                                  "chasseur",
+                                  "marionnettiste",
+                                  "renard",
+                                  "chevalier",
+                                  "idiot",
+                                  "chien-loup",
+                                  "enfant-sauvage",
+                                  "voleur",
+                                  "ange",
+                                  "loup-blanc"
+                                ]
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            },
+                            "must": {
+                              "type": "boolean"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "stage",
+                            "kind",
+                            "targets",
+                            "victim",
+                            "life",
+                            "death"
+                          ],
+                          "properties": {
+                            "stage": {
+                              "type": "string",
+                              "const": "acting"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "const": "sorciere"
+                            },
+                            "targets": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 32
+                              },
+                              "maxItems": 30
+                            },
+                            "victim": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 20
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "life": {
+                              "type": "boolean"
+                            },
+                            "death": {
+                              "type": "boolean"
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      ]
                     }
                   },
                   "additionalProperties": false
@@ -3363,7 +3435,9 @@
                 "action",
                 "partner",
                 "model",
-                "turned"
+                "turned",
+                "pending",
+                "notes"
               ],
               "properties": {
                 "t": {
@@ -3378,6 +3452,8 @@
                         "t",
                         "code",
                         "expected",
+                        "wolves",
+                        "roles",
                         "turn",
                         "night",
                         "title",
@@ -3392,7 +3468,7 @@
                         "ballot",
                         "tie",
                         "sleepwalking",
-                        "reveal",
+                        "revealed",
                         "phase"
                       ],
                       "properties": {
@@ -3409,6 +3485,34 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 30
+                        },
+                        "wolves": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 30
+                        },
+                        "roles": {
+                          "type": "array",
+                          "items": {
+                            "enum": [
+                              "cupidon",
+                              "voyante",
+                              "salvateur",
+                              "petite-fille",
+                              "sorciere",
+                              "chasseur",
+                              "marionnettiste",
+                              "renard",
+                              "chevalier",
+                              "idiot",
+                              "chien-loup",
+                              "enfant-sauvage",
+                              "voleur",
+                              "ange",
+                              "loup-blanc"
+                            ]
+                          },
+                          "maxItems": 15
                         },
                         "turn": {
                           "type": "integer",
@@ -3488,9 +3592,28 @@
                         "history": {
                           "type": "array",
                           "items": {
-                            "type": "string",
-                            "minLength": 0,
-                            "maxLength": 4000
+                            "type": "object",
+                            "required": [
+                              "text",
+                              "details"
+                            ],
+                            "properties": {
+                              "text": {
+                                "type": "string",
+                                "minLength": 0,
+                                "maxLength": 4000
+                              },
+                              "details": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 0,
+                                  "maxLength": 400
+                                },
+                                "maxItems": 30
+                              }
+                            },
+                            "additionalProperties": false
                           },
                           "maxItems": 300
                         },
@@ -3528,8 +3651,45 @@
                         "sleepwalking": {
                           "type": "boolean"
                         },
-                        "reveal": {
-                          "type": "boolean"
+                        "revealed": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "role"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 32
+                              },
+                              "role": {
+                                "enum": [
+                                  "loup-garou",
+                                  "villageois",
+                                  "cupidon",
+                                  "voyante",
+                                  "salvateur",
+                                  "petite-fille",
+                                  "sorciere",
+                                  "chasseur",
+                                  "marionnettiste",
+                                  "renard",
+                                  "chevalier",
+                                  "idiot",
+                                  "chien-loup",
+                                  "enfant-sauvage",
+                                  "voleur",
+                                  "ange",
+                                  "loup-blanc"
+                                ]
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          "maxItems": 30
                         },
                         "phase": {
                           "enum": [
@@ -3537,7 +3697,6 @@
                             "BOND",
                             "REPORT",
                             "HUNTER",
-                            "DEBATE",
                             "TIE"
                           ]
                         }
@@ -3550,6 +3709,8 @@
                         "t",
                         "code",
                         "expected",
+                        "wolves",
+                        "roles",
                         "turn",
                         "night",
                         "title",
@@ -3564,7 +3725,7 @@
                         "ballot",
                         "tie",
                         "sleepwalking",
-                        "reveal",
+                        "revealed",
                         "phase",
                         "ready"
                       ],
@@ -3583,6 +3744,34 @@
                           "minimum": 0,
                           "maximum": 30
                         },
+                        "wolves": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 30
+                        },
+                        "roles": {
+                          "type": "array",
+                          "items": {
+                            "enum": [
+                              "cupidon",
+                              "voyante",
+                              "salvateur",
+                              "petite-fille",
+                              "sorciere",
+                              "chasseur",
+                              "marionnettiste",
+                              "renard",
+                              "chevalier",
+                              "idiot",
+                              "chien-loup",
+                              "enfant-sauvage",
+                              "voleur",
+                              "ange",
+                              "loup-blanc"
+                            ]
+                          },
+                          "maxItems": 15
+                        },
                         "turn": {
                           "type": "integer",
                           "minimum": 0,
@@ -3661,9 +3850,28 @@
                         "history": {
                           "type": "array",
                           "items": {
-                            "type": "string",
-                            "minLength": 0,
-                            "maxLength": 4000
+                            "type": "object",
+                            "required": [
+                              "text",
+                              "details"
+                            ],
+                            "properties": {
+                              "text": {
+                                "type": "string",
+                                "minLength": 0,
+                                "maxLength": 4000
+                              },
+                              "details": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 0,
+                                  "maxLength": 400
+                                },
+                                "maxItems": 30
+                              }
+                            },
+                            "additionalProperties": false
                           },
                           "maxItems": 300
                         },
@@ -3701,12 +3909,51 @@
                         "sleepwalking": {
                           "type": "boolean"
                         },
-                        "reveal": {
-                          "type": "boolean"
+                        "revealed": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "role"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 32
+                              },
+                              "role": {
+                                "enum": [
+                                  "loup-garou",
+                                  "villageois",
+                                  "cupidon",
+                                  "voyante",
+                                  "salvateur",
+                                  "petite-fille",
+                                  "sorciere",
+                                  "chasseur",
+                                  "marionnettiste",
+                                  "renard",
+                                  "chevalier",
+                                  "idiot",
+                                  "chien-loup",
+                                  "enfant-sauvage",
+                                  "voleur",
+                                  "ange",
+                                  "loup-blanc"
+                                ]
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          "maxItems": 30
                         },
                         "phase": {
-                          "type": "string",
-                          "const": "CARDS"
+                          "enum": [
+                            "CARDS",
+                            "DEBATE"
+                          ]
                         },
                         "ready": {
                           "type": "integer",
@@ -3722,6 +3969,8 @@
                         "t",
                         "code",
                         "expected",
+                        "wolves",
+                        "roles",
                         "turn",
                         "night",
                         "title",
@@ -3736,7 +3985,7 @@
                         "ballot",
                         "tie",
                         "sleepwalking",
-                        "reveal",
+                        "revealed",
                         "phase",
                         "received"
                       ],
@@ -3755,6 +4004,34 @@
                           "minimum": 0,
                           "maximum": 30
                         },
+                        "wolves": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 30
+                        },
+                        "roles": {
+                          "type": "array",
+                          "items": {
+                            "enum": [
+                              "cupidon",
+                              "voyante",
+                              "salvateur",
+                              "petite-fille",
+                              "sorciere",
+                              "chasseur",
+                              "marionnettiste",
+                              "renard",
+                              "chevalier",
+                              "idiot",
+                              "chien-loup",
+                              "enfant-sauvage",
+                              "voleur",
+                              "ange",
+                              "loup-blanc"
+                            ]
+                          },
+                          "maxItems": 15
+                        },
                         "turn": {
                           "type": "integer",
                           "minimum": 0,
@@ -3833,9 +4110,28 @@
                         "history": {
                           "type": "array",
                           "items": {
-                            "type": "string",
-                            "minLength": 0,
-                            "maxLength": 4000
+                            "type": "object",
+                            "required": [
+                              "text",
+                              "details"
+                            ],
+                            "properties": {
+                              "text": {
+                                "type": "string",
+                                "minLength": 0,
+                                "maxLength": 4000
+                              },
+                              "details": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 0,
+                                  "maxLength": 400
+                                },
+                                "maxItems": 30
+                              }
+                            },
+                            "additionalProperties": false
                           },
                           "maxItems": 300
                         },
@@ -3873,8 +4169,45 @@
                         "sleepwalking": {
                           "type": "boolean"
                         },
-                        "reveal": {
-                          "type": "boolean"
+                        "revealed": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "role"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 32
+                              },
+                              "role": {
+                                "enum": [
+                                  "loup-garou",
+                                  "villageois",
+                                  "cupidon",
+                                  "voyante",
+                                  "salvateur",
+                                  "petite-fille",
+                                  "sorciere",
+                                  "chasseur",
+                                  "marionnettiste",
+                                  "renard",
+                                  "chevalier",
+                                  "idiot",
+                                  "chien-loup",
+                                  "enfant-sauvage",
+                                  "voleur",
+                                  "ange",
+                                  "loup-blanc"
+                                ]
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          "maxItems": 30
                         },
                         "phase": {
                           "type": "string",
@@ -3894,6 +4227,8 @@
                         "t",
                         "code",
                         "expected",
+                        "wolves",
+                        "roles",
                         "turn",
                         "night",
                         "title",
@@ -3908,7 +4243,7 @@
                         "ballot",
                         "tie",
                         "sleepwalking",
-                        "reveal",
+                        "revealed",
                         "phase",
                         "winner"
                       ],
@@ -3926,6 +4261,34 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 30
+                        },
+                        "wolves": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 30
+                        },
+                        "roles": {
+                          "type": "array",
+                          "items": {
+                            "enum": [
+                              "cupidon",
+                              "voyante",
+                              "salvateur",
+                              "petite-fille",
+                              "sorciere",
+                              "chasseur",
+                              "marionnettiste",
+                              "renard",
+                              "chevalier",
+                              "idiot",
+                              "chien-loup",
+                              "enfant-sauvage",
+                              "voleur",
+                              "ange",
+                              "loup-blanc"
+                            ]
+                          },
+                          "maxItems": 15
                         },
                         "turn": {
                           "type": "integer",
@@ -4005,9 +4368,28 @@
                         "history": {
                           "type": "array",
                           "items": {
-                            "type": "string",
-                            "minLength": 0,
-                            "maxLength": 4000
+                            "type": "object",
+                            "required": [
+                              "text",
+                              "details"
+                            ],
+                            "properties": {
+                              "text": {
+                                "type": "string",
+                                "minLength": 0,
+                                "maxLength": 4000
+                              },
+                              "details": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 0,
+                                  "maxLength": 400
+                                },
+                                "maxItems": 30
+                              }
+                            },
+                            "additionalProperties": false
                           },
                           "maxItems": 300
                         },
@@ -4045,8 +4427,45 @@
                         "sleepwalking": {
                           "type": "boolean"
                         },
-                        "reveal": {
-                          "type": "boolean"
+                        "revealed": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "role"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 32
+                              },
+                              "role": {
+                                "enum": [
+                                  "loup-garou",
+                                  "villageois",
+                                  "cupidon",
+                                  "voyante",
+                                  "salvateur",
+                                  "petite-fille",
+                                  "sorciere",
+                                  "chasseur",
+                                  "marionnettiste",
+                                  "renard",
+                                  "chevalier",
+                                  "idiot",
+                                  "chien-loup",
+                                  "enfant-sauvage",
+                                  "voleur",
+                                  "ange",
+                                  "loup-blanc"
+                                ]
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          "maxItems": 30
                         },
                         "phase": {
                           "type": "string",
@@ -4108,6 +4527,23 @@
                             "kind": {
                               "type": "string",
                               "const": "ready"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "kind",
+                            "ready"
+                          ],
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "debate"
+                            },
+                            "ready": {
+                              "type": "boolean"
                             }
                           },
                           "additionalProperties": false
@@ -4208,6 +4644,18 @@
                 },
                 "turned": {
                   "type": "boolean"
+                },
+                "pending": {
+                  "type": "boolean"
+                },
+                "notes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 400
+                  },
+                  "maxItems": 40
                 }
               },
               "additionalProperties": false

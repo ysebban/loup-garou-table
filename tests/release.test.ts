@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { type TestContext, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { release } from '../scripts/release.ts';
+import { PROTOCOL } from '../src/shared/protocol.ts';
 import { Client, V, setup } from './support/client.ts';
 
 const COMMIT = 'a'.repeat(40);
@@ -50,11 +51,11 @@ describe('Livraison', () => {
     const env: Record<string, string> = { PUBLIC_URL: 'https://jeu.test' };
     const { child, exited, url, output } = await start(t, directory, env);
     assert.deepEqual(await (await fetch(`${url}/health`)).json(), {
-      ok: true, games: 0, protocol: 14, release: `${JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')).version}-${COMMIT.slice(0, 12)}`,
+      ok: true, games: 0, protocol: PROTOCOL, release: `${JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')).version}-${COMMIT.slice(0, 12)}`,
     });
     const page = await (await fetch(url)).text();
     assert.match(page, /Loup-Garou · Table du village/);
-    for (const [, asset] of page.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) {
+    for (const [, asset] of page.matchAll(/(?:src|href)="\.(\/assets\/[^"]+)"/g)) {
       const file = await fetch(url + asset);
       assert.equal(file.status, 200, asset);
       if (asset!.endsWith('.js')) assert.doesNotMatch(await file.text(), /\(\?<[!=]|static\s*\{/, 'illisible sur iOS 15');
@@ -62,13 +63,26 @@ describe('Livraison', () => {
     assert.equal((await fetch(`${url}/admin`)).status, 404);
     const tablet = await Client.open(Number(new URL(url).port), 'tablet');
     const { joinUrl, code } = await tablet.ok({ t: 'create', ...V, config: setup }, 'display');
-    assert.equal(joinUrl, `https://jeu.test/?code=${code}`);
+    assert.equal(joinUrl, `https://jeu.test/join?code=${code}`);
     child.kill('SIGTERM');
     assert.equal(await tablet.closed, 1012);
     assert.deepEqual(await exited, [0, null]);
     assert.match(output(), /SIGTERM : arrêt\. 1 table/);
   });
 
+
+  it('mode test : même livraison, sous /admin/, avec une clé obligatoire en ligne', async (t) => {
+    const directory = await prepare(t, 'table');
+    const { url } = await start(t, directory, { TEST_MODE: '1', TEST_KEY_SHA256: 'aucune' });
+    assert.match(await (await fetch(`${url}/admin/`)).text(), /Loup-Garou · Table du village/);
+    assert.equal((await fetch(url)).status, 404);
+    for (const env of [{}, { PUBLIC_URL: 'https://jeu.test', TEST_KEY_SHA256: 'aucune' }]) {
+      const refused = spawn(process.execPath, ['server/index.js'], {
+        cwd: directory, env: { PATH: process.env.PATH, TEST_MODE: '1', ...env }, stdio: 'ignore',
+      });
+      assert.notEqual((await once(refused, 'exit'))[0], 0);
+    }
+  });
 
   it('refuse d’écraser un dossier déjà rempli', async (t) => {
     const directory = await prepare(t, 'table');
